@@ -55,7 +55,7 @@ Phase 0  Foundations
                   Phase 7  Hardening & release
 ```
 
-- **Order of work:** 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7.
+- **Order of work:** 0 → 1 → **3 → 2** → 4 → 5 → 6 → 7. Phase 3 was taken before Phase 2 at the owner's request; P2.1 is done inside Phase 3 (STATUS D-033).
 - Phase 1 goes first because it carries the highest project risk.
 - Phases 2 and 3 have no dependency on Phase 1. They may start while Phase 1 waits on something (e.g. a long discharge test).
 
@@ -147,14 +147,14 @@ Runs only if the P1.8 gate says direct HID is infeasible.
 | P3.1 | Enumerate present `BTHENUM\*` and `BTHLE\*` dev nodes through CfgMgr32 and read `DEVPKEY_Bluetooth_Battery` (CsWin32 bindings). |
 | P3.2 | Parse the MAC address from instance IDs (LE `DEV_<mac>`, Classic `_<mac>_`). Write unit tests using the real IDs recorded in SPEC §5.1. |
 | P3.3 | Group nodes by MAC into one physical device. Resolve the parent's friendly name and pick the battery-carrying node. |
-| P3.4 | Determine connection state. Empirically confirm which property is reliable (`DEVPKEY_Device_IsConnected` vs AEP `System.Devices.Aep.IsConnected`), log the decision, and update SPEC §5.1 if it differs. Include paired-but-disconnected devices. Exclude devices that have never reported a battery. |
+| P3.4 | Determine connection state. Empirically confirm a reliable source (candidates were AEP `IsConnected`, device-node flags and `DN_DEVICE_DISCONNECTED`; outcome in STATUS D-034), log the decision, and update SPEC §5.1. Include paired-but-disconnected devices. Exclude devices that have never reported a battery. |
 | P3.5 | Map Class-of-Device / LE Appearance to `DeviceKind`, with a generic fallback. |
-| P3.6 | Add a `DeviceWatcher` on Bluetooth AEPs that raises `DevicesChanged` on connect/disconnect/add/remove. |
+| P3.6 | Add a Device-kind `DeviceWatcher` on Bluetooth device nodes (per SPEC §5.1) that raises `DevicesChanged` on connect/disconnect/add/remove. |
 | P3.7 | Add `probe bt`: print a table (id, name, kind, connected, %). Compare it against Settings with devices on and off. Measure disconnect detection latency (target ≤ 5 s). |
 
 **Exit criteria:**
-- The probe output matches Settings for Epic M1 and Bullets Z2.
-- Bullets Z2 shows as one entry.
+- The probe output matches Settings for Epic M1.
+- A multi-node Classic device (Bullets Z2's recorded IDs) shows as one entry (unit test, D-032).
 - Turning a device off is detected in ≤ 5 s.
 - Unit tests pass.
 

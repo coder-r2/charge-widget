@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.3 · 2026-12-09
+> **Version:** 1.5 · 2026-12-09
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -24,7 +24,8 @@ A **minimal, low-resource Windows 11 tray utility** that shows, in one place, th
 |---|---|
 | OS | Windows 11 Home, build 26300, x64 |
 | Bluetooth radio | Intel Wireless Bluetooth |
-| BT devices seen | **Epic M1** (Bluetooth LE, battery reported: 93%), **Bullets Z2** (Classic BT with Hands-Free profile, battery reported: 90%) |
+| BT test device | **Epic M1** (Bluetooth LE mouse, battery reported: 93%). It drops its link when idle, which exercises the disconnected state. |
+| BT (historical) | **Bullets Z2** (Classic BT, Hands-Free profile, 90%) was paired at project start and has since been removed. Its recorded instance IDs remain the reference for Classic-device handling. |
 | Dongle headset | **HyperX Cloud Stinger 2 Wireless**, USB `VID_03F0 & PID_0D93` (HP-era HyperX) |
 | Headset HID interface | `MI_03` with collections `COL01` (consumer control) and `COL02`–`COL04` (**vendor-defined**, where battery data most likely lives) |
 | NGENUITY | Installed, Store package `33C30B79.HyperXNGenuity` v5.39.0.0 |
@@ -147,12 +148,20 @@ Changes apply immediately. There is no Save button.
 | Bullets Z2 (Classic) | `BTHENUM\{0000111E-...}_..._1320B1674267_...` (the **Hands-Free AG service child node**, not the parent device) |
 
 **Requirements:**
-- Read the property with **CfgMgr32** (`CM_Get_DevNode_PropertyW`) or `SetupDi*`, not by shelling out to PowerShell.
-- **Group by Bluetooth MAC address.** It is parsed from the instance ID (`DEV_<12 hex>` for LE, `_<12 hex>_` for BTHENUM). Multiple nodes for one physical device must collapse into **one row**. If several nodes report a battery, use the most recently updated one, or the first non-null.
-- **Friendly name:** take it from the parent device node, not the service node, which may be named e.g. "Bullets Z2 Hands-Free AG".
-- **Connection state:** `DEVPKEY_Device_IsConnected` / the AEP `System.Devices.Aep.IsConnected` property, via `Windows.Devices.Enumeration`. The exact property is confirmed empirically before implementation.
-- **Device category (for the icon):** Bluetooth Class-of-Device (Classic) or GAP Appearance (LE), via the AEP properties `System.Devices.Aep.Bluetooth.Cod.*` or the container category. Fall back to "generic".
-- **Change detection:** a `DeviceWatcher` for Bluetooth association endpoints (paired devices) pushes connect/disconnect/add/remove events immediately. Battery values have no reliable change event, so they are **polled** (§7.4).
+- **All Bluetooth data comes from device-node properties read with CfgMgr32** (`CM_Get_Device_ID_List`, `CM_Get_DevNode_Property`, `CM_Get_DevNode_Status`), not by shelling out to PowerShell. A full read takes milliseconds.
+- Bluetooth association-endpoint queries (`Windows.Devices.Enumeration` with the `AssociationEndpoint` kind) **must not be used**. They take 30–60 s per call because they trigger radio discovery.
+- **Paired devices** = the present per-device nodes `BTHLE\DEV_<mac>\…` and `BTHENUM\DEV_<mac>\…`. Windows removes these nodes when a device is unpaired.
+- **Group by Bluetooth MAC address,** parsed from the instance ID:
+  - device nodes: `DEV_<12 hex>`;
+  - Classic service nodes: the 12-hex token ending the instance segment before `_C<8 hex>`;
+  - LE service nodes: the trailing 12-hex token.
+
+  All nodes for one physical device collapse into **one row**. MACs without a device node are ignored. If several nodes report a battery, use the first non-null.
+- **Friendly name:** take it from the device node (`DEVPKEY_Device_FriendlyName`), not the service node, which may be named e.g. "Bullets Z2 Hands-Free AG". Fall back to the MAC.
+- **Connection state:** the device node's `CM_Get_DevNode_Status` flag **`DN_DEVICE_DISCONNECTED`**. Set means disconnected. Verified on hardware: it flips within 1 s in both directions.
+- Battery is taken only from **connected** devices. A disconnected device shows its last known value (§4.2).
+- **Device category (for the icon):** `DEVPKEY_DeviceContainer_Category` on the device node (e.g. `Input.Mouse`). Fall back to `DEVPKEY_Bluetooth_ClassOfDevice` (Classic), then to "generic".
+- **Change detection:** a `DeviceWatcher` of the **Device** kind (no radio discovery) on the Bluetooth device nodes. It watches `DEVPKEY_Device_DevNodeStatus` and `DEVPKEY_Bluetooth_Battery`, and signals add/remove/connect/disconnect immediately (measured < 1 s). Battery values are also **polled** (§7.4), because a change event for them isn't guaranteed.
 - Devices that are paired but have never reported a battery are **hidden**: we can't show anything useful about them. Devices that reported once and are now disconnected follow the greyed-out rule.
 
 **Known limitation (document in README):** many Classic BT headsets report battery in **10% steps** through the HFP AT command. The app shows what Windows reports.
@@ -318,8 +327,8 @@ The flyout re-renders only the rows that changed.
 ## 9. Acceptance Criteria (v1 "done")
 
 1. Launching `ChargeWidget.exe` on a clean Windows 11 machine (no .NET installed) shows a tray icon with no prompts and no elevation.
-2. With Epic M1 and Bullets Z2 connected, the flyout shows both with the **same %** as *Settings → Bluetooth & devices* (within one poll interval).
-3. Bullets Z2 appears as **one** row, not one per BT service.
+2. With Epic M1 connected, the flyout shows the **same %** as *Settings → Bluetooth & devices* (within one poll interval). The same holds for any other paired Bluetooth device whose battery Windows reports.
+3. A Classic BT device whose battery sits on a service child node (e.g. Bullets Z2's Hands-Free node) appears as **one** row, not one per BT service. Verified by unit tests on the recorded instance IDs, and on hardware whenever a Classic device is next paired.
 4. With the Stinger 2 dongle plugged in and the headset on, the flyout shows its % matching NGENUITY (±5%), and ⚡ while charging.
 5. Headset powered off with the dongle still in → the row turns greyed with last known % within 60 s. Dongle unplugged → same, within 5 s.
 6. Turning a BT device off → its row greys out within 5 s. Turning it back on → live again.
@@ -345,4 +354,4 @@ The flyout re-renders only the rows that changed.
 - **Provider:** a module that knows how to discover devices of one kind and read their battery.
 - **Last known:** the most recent successful reading of a device that is now disconnected or unreadable.
 - **Threshold:** the user-configured low-battery %, default 20.
-- **AEP:** Windows *Association Endpoint*, the WinRT abstraction for paired devices.
+- **Device node:** a Windows PnP device instance. A Bluetooth device has one device node plus service child nodes.

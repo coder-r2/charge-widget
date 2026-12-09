@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-09 (Phase 1 gate passed, M0 reached)
+> **Last updated:** 2026-12-09 (Phase 3 complete, M1 reached)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,10 +10,10 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phase 1 ✅ gate passed:** direct HID works (D-028). Two verification items stay open (P1.6 points, charging values). Phase 2 (core model) is next. |
-| **Next milestone** | M1 — Bluetooth readable |
-| **Next actions** | Phase 2 (P2.1–P2.7). In parallel, the owner reads NGENUITY % occasionally for P1.6, and re-runs the charging steps when a cable is available (Q6). |
-| **Spec conformance** | ✅ Conforms to SPEC v1.3. HID access is shared-only and the headset command allowlist is enforced in code (§5.2). NF2 at risk (see Q5). |
+| **Current phase** | **Phase 3 ✅ complete (M1).** Phase 2 (P2.2–P2.7, core infrastructure) is next. P2.1 is already done (D-033). |
+| **Next milestone** | M2 — Usable tray app (after Phases 2 and 4) |
+| **Next actions** | P2.2 logger → P2.3 settings/cache stores → P2.4 DeviceRegistry → P2.5 Scheduler → P2.6 AlertService → P2.7 tests. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
+| **Spec conformance** | ✅ Conforms to SPEC v1.5. The BT provider is built exactly per §5.1 (device nodes, `DN_DEVICE_DISCONNECTED`, Device-kind watcher). Headset allowlist enforced (§5.2). NF2 at risk (Q5). |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
@@ -22,7 +22,7 @@
 | Milestone | Status | Date | Evidence |
 |---|---|---|---|
 | M0 — Headset readable | ✅ Reached (2 deferred checks) | 2026-12-09 | `probe hyperx` reads % (matched NGENUITY), not-charging, connected/off/absent. Deferred: charging=1/2 values (Q6), P1.6 range points (D-031). |
-| M1 — Bluetooth readable | ⬜ Not started | | |
+| M1 — Bluetooth readable | ✅ Reached | 2026-12-09 | `probe bt`: Epic M1 · Mouse · 93% (matches Settings). Connect and disconnect detected in < 1 s. 37 unit tests pass. |
 | M2 — Usable tray app | ⬜ Not started | | |
 | M3 — Feature complete | ⬜ Not started | | |
 | M4 — v1.0 release | ⬜ Not started | | |
@@ -61,7 +61,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 2 — Core model & infrastructure
 | Step | State | Notes / evidence |
 |---|---|---|
-| P2.1 Model + interfaces | ⬜ | |
+| P2.1 Model + interfaces | ✅ | `Core/DeviceReading.cs`: `DeviceKind`, `DeviceReading`, `IBatteryProvider` exactly per SPEC §6.2. Pulled into Phase 3 (D-033). |
 | P2.2 Logger | ⬜ | |
 | P2.3 Settings/Cache stores | ⬜ | |
 | P2.4 DeviceRegistry | ⬜ | |
@@ -72,13 +72,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 3 — Bluetooth provider
 | Step | State | Notes / evidence |
 |---|---|---|
-| P3.1 CfgMgr32 enumeration + battery | ⬜ | |
-| P3.2 MAC parsing + tests | ⬜ | |
-| P3.3 Group by MAC | ⬜ | |
-| P3.4 Connection state | ⬜ | |
-| P3.5 DeviceKind mapping | ⬜ | |
-| P3.6 DeviceWatcher | ⬜ | |
-| P3.7 `probe bt` + validation | ⬜ | |
+| P3.1 CfgMgr32 enumeration + battery | ✅ | `Platform/Devices/DevNode.cs`, `BluetoothNodeReader`. All BT nodes read in **9 ms**. Epic M1 battery 93% from `BTHLE\DEV_…` node. |
+| P3.2 MAC parsing + tests | ✅ | `BluetoothAddress` + `BluetoothAddressTests` (real Epic M1 and Bullets Z2 ids). The Classic id shape was corrected: the MAC ends the *instance* segment. |
+| P3.3 Group by MAC | ✅ | `BluetoothProvider.Merge` + `BluetoothProviderMergeTests`. Bullets Z2's device + Hands-Free service nodes → **one row** with 90% (acceptance 3, unit level). |
+| P3.4 Connection state | ✅ | **`DN_DEVICE_DISCONNECTED`** via `CM_Get_DevNode_Status` (D-034). Rejected: AEP `IsConnected` (30–60 s queries), flag `{83DA6326…} 15` (lags 7–13 s, missed a 3 s sleep). |
+| P3.5 DeviceKind mapping | ✅ | `DEVPKEY_DeviceContainer_Category` (Epic M1 = `Input.Mouse`), fallback Class-of-Device (D-035). `BluetoothKindMapperTests`. |
+| P3.6 DeviceWatcher | ✅ | Device-kind watcher on `BTH*\DEV_` nodes, watching DevNodeStatus + battery. Initial burst suppressed. Recreated if it stops. |
+| P3.7 `probe bt` + validation | ✅ | Mouse power-cycle with 120 s polling (so only events could update): **off detected < 1 s, on detected < 1 s** (`docs/captures/2026-12-09-bt-latency/`). |
 
 ### Phase 4 — HyperX provider
 | Step | State | Notes / evidence |
@@ -131,7 +131,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | USBPcap + Wireshark | Not needed (P1.4 skipped, D-027) |
 | Headset charging cable | **Not available.** Needed to verify charging values (Q6) |
 | Python 3.13 / Node 24 | Installed, not used by the project |
-| Test hardware | Epic M1 (BLE), Bullets Z2 (Classic BT), HyperX Cloud Stinger 2 Wireless + dongle (`03F0:0D93`), NGENUITY 5.39.0.0 |
+| Test hardware | **Epic M1** (BLE mouse, idles off) and **HyperX Cloud Stinger 2 Wireless** + dongle (`03F0:0D93`), NGENUITY 5.39.0.0. Bullets Z2 is no longer paired; no Classic BT device is available (D-032). |
 | Clean test machine (no .NET) | Not arranged yet. Needed for P7.4 |
 
 ## 5. Acceptance Criteria Tracker (SPEC §9)
@@ -139,12 +139,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | # | Criterion (short) | State | Evidence |
 |---|---|---|---|
 | 1 | Clean-machine launch, no prompts/elevation | ⬜ | |
-| 2 | BT % matches Settings | ⬜ | |
-| 3 | Bullets Z2 is one row | ⬜ | |
+| 2 | BT % matches Settings | 🔄 | Data level ✅: probe 93% = Settings 93% (Epic M1). App-level check in Phase 5. |
+| 3 | Multi-node Classic device is one row | 🔄 | Unit test ✅ (recorded Bullets Z2 ids). Hardware check whenever a Classic device is next paired (D-032). |
 | 4 | Headset % matches NGENUITY ±5%, ⚡ when charging | ⬜ | |
 | 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | 🔄 | Data level ✅ (probe): off push ~4.5 s, dongle-out IOException < 2 s. App-level check pending (Phase 5). |
-| 6 | BT device off/on → greyed/live ≤ 5 s | ⬜ | |
-| 7 | 1 h alongside NGENUITY, no errors/dropouts | ⬜ | |
+| 6 | BT device off/on → greyed/live ≤ 5 s | 🔄 | Data level ✅: < 1 s both ways (event-driven). App-level check in Phase 5. |
+| 7 | 1 h alongside NGENUITY, no errors/dropouts | ⬜ | Early signal: 5-min state test with 5 s polling. Owner reported no NGENUITY errors; the only change was their own manual mute. Full 1 h soak is P4.6. |
 | 8 | Alert fires once, re-arms after recharge | ⬜ | |
 | 9 | Rename/hide immediate and persistent | ⬜ | |
 | 10 | Live light/dark switch | ⬜ | |
@@ -188,6 +188,11 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-029 | 2026-12-09 | Headset **connection state comes from unsolicited `06 FF BB 01 <state>` pushes (1/4 = connected, 3 = off) and from 1 s battery-query timeouts**. Battery and charging are **polled** because they are never pushed. | Only safe way to get connection state without command `0x01` (D-026). Measured latency ~4.5 s. | Dev | §5.2 (updated, v1.3) |
 | D-030 | 2026-12-09 | ⚡ is shown **only when the charging reply byte 4 == 1**. Values 2 (full) and 3 (error) are treated as not charging until verified. | SPEC §4.2: never infer charging. Value meanings come from prior art and are unverified (Q6). | Dev | §4.2 (consistent) |
 | D-031 | 2026-12-09 | **M0 declared reached** with two deferred checks: (a) the remaining P1.6 comparison points, collected opportunistically while later phases proceed; (b) charging-value verification when a cable is available (Q6). Both must be closed before M4. | Feasibility, the main risk of Phase 1, is resolved. Waiting for a full discharge cycle or a cable shouldn't block Phases 2–3. | Dev | — |
+| D-032 | 2026-12-09 | **Test hardware narrowed to Epic M1 (BLE) + Stinger 2.** Bullets Z2 is no longer used. The Bluetooth provider stays **generic**: any paired device whose battery Windows reports is shown. Only real-hardware validation narrows. Classic-device handling (battery on a service child node, merged by MAC) is verified by unit tests on the recorded Bullets Z2 instance IDs, and on hardware when a Classic device is next paired. | Owner no longer uses Bullets Z2 and wants to focus on mouse + headset. Keeping the code generic costs nothing and keeps future devices working. | User | §2, §9 acceptance 2–3 (updated, v1.4) |
+| D-033 | 2026-12-09 | **Phase order changed: Phase 3 runs before Phase 2.** P2.1 (core model types) is pulled into Phase 3 because the provider returns `DeviceReading`. P2.2–P2.7 follow after Phase 3. | Owner's request | User | — |
+| D-034 | 2026-12-09 | **The Bluetooth provider uses device nodes only.** Paired devices = present `BTHLE\DEV_*` / `BTHENUM\DEV_*` nodes. Connection = **`DN_DEVICE_DISCONNECTED`** (`CM_Get_DevNode_Status`). Change detection = **Device-kind `DeviceWatcher`** on those nodes, watching DevNodeStatus + battery. Association-endpoint (AEP) queries are **not used**. | AEP `FindAllAsync` took 30–60 s per call (it triggers radio discovery), unusable for refresh-on-open. Device nodes read in 9 ms. `DN_DEVICE_DISCONNECTED` is documented and flipped immediately, whereas the undocumented flag `{83DA6326…} 15` lagged 7–13 s and missed a 3 s sleep. Watcher measured < 1 s both ways. | Dev | §5.1 (rewritten, v1.5) |
+| D-035 | 2026-12-09 | Row icon kind comes from **`DEVPKEY_DeviceContainer_Category`**, falling back to **Class of Device**. LE GAP Appearance is not used. | The container category is present on the device node and human-readable (`Input.Mouse`). Appearance was only reachable through the rejected AEP path. | Dev | §5.1 |
+| D-036 | 2026-12-09 | The Bluetooth provider reports battery **only for connected devices**. The node's (possibly stale) value is ignored while disconnected; the registry supplies the last known value. | The node keeps its last battery byte after disconnect (seen: 93% while disconnected), which would look live. SPEC §4.2 wants greyed last-known instead. | Dev | §5.1 |
 
 ## 7. Open Questions
 
@@ -199,6 +204,7 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | Q4 | Publish settings (compression / ReadyToRun) trade-off | P7.3 |
 | Q5 | **NF2 vs NF5 conflict.** The compressed single-file build (64.9 MB) uses ~62 MB private WS even when empty, over the ≤ 60 MB target, because assemblies are decompressed into private memory. Uncompressed builds use ~8 MB but the exe is ~150 MB. Options: (a) keep compression and relax NF2; (b) drop compression and relax the NF5 size estimate; (c) find a middle path (e.g. working-set trimming), re-measured with the real UI. **Owner decision needed.** | P7.3 |
 | Q6 | Charging reply values `1` (charging) / `2` (full) and byte-7 behaviour while charging are **unverified** (no cable during the test). Until verified, ⚡ shows only for value `1` (D-030). | Re-run charging steps of the state test when a cable is available. Required before M4 (acceptance 4). |
+| Q7 | ~~**Bluetooth AEP queries are too slow.**~~ **Resolved by D-034.** `DeviceInformation.FindAllAsync` on paired Bluetooth association endpoints takes **30–60 s** per call on this machine (classic-only 30 s, LE-only 30 s, any-protocol 60 s), with or without extra properties. Candidate replacement: device-node properties via CfgMgr32 (instant). They include `{83DA6326-97A6-4088-9453-A1923F573B29} 15` (suspected "is connected"), `DEVPKEY_Bluetooth_DeviceAddress` and `DEVPKEY_DeviceContainer_Category`. | Mouse idle test (P3.4); then a decision and a SPEC §5.1 update |
 
 ## 8. Change Log
 
@@ -208,3 +214,5 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-09 | SPEC.md v1.1: moved milestones to PLAN.md and the decision log to STATUS.md (D-018). Removed plan/environment-state details from the spec. PLAN.md v1.0 and STATUS.md created. |
 | 2026-12-09 | **Phase 0 complete.** SPEC.md v1.2: English-only UI added to §3.2 (D-023). PLAN.md P7.3 now explicitly covers the measured NF2/NF5 trade-off (Q5). Decisions D-019 to D-025 logged. |
 | 2026-12-09 | **Phase 1 gate passed (M0).** `docs/stinger2-protocol.md` v1.0 written. SPEC.md v1.3: §5.2 now states how connection state is derived and points to the protocol doc as established (D-029). P1.4 and Phase 1B skipped (D-027, D-028). Decisions D-026 to D-031 logged. |
+| 2026-12-09 | Phase 3 started ahead of Phase 2 (D-033). SPEC.md v1.4: test hardware is now Epic M1 + Stinger 2, and acceptance 2–3 are generalised (D-032). PLAN order of work updated. |
+| 2026-12-09 | **Phase 3 complete (M1).** SPEC.md v1.5: §5.1 rewritten for the device-node design (D-034 to D-036), and the glossary's AEP entry replaced by "device node". PLAN P3.4/P3.6/exit criteria aligned. Evidence in `docs/captures/2026-12-09-bt-latency/`. |

@@ -15,3 +15,12 @@ HidP_GetCaps
 HidP_GetValueCaps
 HidP_GetButtonCaps
 HIDP_STATUS_SUCCESS
+
+// Device-node properties (Phase 3: Bluetooth battery, SPEC §5.1)
+CM_Get_Device_ID_List_Size
+CM_Get_Device_ID_List
+CM_Locate_DevNode
+CM_Get_DevNode_Property
+CM_GETIDLIST_FILTER_ENUMERATOR
+CM_GETIDLIST_FILTER_PRESENT
+CM_Get_DevNode_Status

@@ -9,6 +9,11 @@ const string Usage = """
       hid-listen [VID:PID] [--seconds N]         passively log input reports from every collection
       hyperx     [--repeat N] [--interval S]     query Stinger 2 battery + charging (allow-listed commands only)
       hyperx     --request <02|03> [--wait MS]   send one allow-listed command, dump every report for MS ms
+
+    Bluetooth (PLAN Phase 3):
+      bt                                         merged device table (what the app will see)
+      bt --raw                                   unmerged endpoints + battery-carrying device nodes
+      bt --watch [--seconds N] [--interval S]    log changes with timestamps (latency measurement)
     """;
 
 try
@@ -18,6 +23,7 @@ try
         "hid-list" => HidCommands.List(args[1..]),
         "hid-listen" => await HidCommands.ListenAsync(args[1..]),
         "hyperx" => await HyperXCommands.RunAsync(args[1..]),
+        "bt" => await BtCommands.RunAsync(args[1..]),
         null or "-h" or "--help" => Help(0),
         var other => Help(2, $"unknown command: {other}"),
     };

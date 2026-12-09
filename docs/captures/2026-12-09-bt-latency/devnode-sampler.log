@@ -1,0 +1,5 @@
+[16:37:31] conn15=True  flag17=True  battery=93  bat3=False  batTime=11:02:24  lastConn=22:07:05  present=True  status=25174026
+[16:37:51] conn15=False  flag17=True  battery=93  bat3=False  batTime=11:02:24  lastConn=22:07:43  present=True  status=58728458
+[16:38:21] conn15=False  flag17=True  battery=93  bat3=False  batTime=11:02:24  lastConn=22:08:18  present=True  status=25174026
+[16:38:31] conn15=True  flag17=True  battery=93  bat3=False  batTime=11:02:24  lastConn=22:08:18  present=True  status=25174026
+[16:39:30] done
