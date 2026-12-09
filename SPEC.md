@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.1 · 2026-12-09
+> **Version:** 1.2 · 2026-12-09
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -54,6 +54,7 @@ The app targets **Windows 11 x64 only**. Windows 10 and ARM64 are not goals; the
 - Adjustable polling rate (fixed in v1; see §7.4).
 - Installer, auto-update, telemetry, cloud anything.
 - Changing any device setting (sidetone, EQ, auto-off, etc.). The app is **read-only**.
+- Localization. The UI is **English only** in v1.
 
 ## 4. User Experience
 

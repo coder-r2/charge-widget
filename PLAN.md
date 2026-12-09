@@ -224,7 +224,7 @@ Runs only if the P1.8 gate says direct HID is infeasible.
 |---|---|
 | P7.1 | **Performance pass:** measure NF1 (idle CPU over 5 min), NF2 (private WS with the flyout closed), NF3 (startup), and NF4 (flyout open latency). Fix any misses, e.g. lazy UI creation or trimming the working set after the flyout closes. Record the numbers. |
 | P7.2 | **Robustness matrix (NF8):** sleep/resume, dongle hot-plug, BT radio off/on, `explorer.exe` restart, DPI change, monitor plug/unplug, taskbar on another edge. Log each result. |
-| P7.3 | **Publish tuning:** compare compression and ReadyToRun settings for exe size against startup time. Choose one, log the decision, and update SPEC NF5 if the size estimate changes. |
+| P7.3 | **Publish tuning:** compare compression and ReadyToRun settings for **exe size vs private memory vs startup time**. The Phase 0 baseline showed compression costs ~55 MB of private memory (STATUS Q5), so NF2 and NF5 conflict. Present the measured options to the owner, log the decision, and update SPEC NF2/NF5 accordingly. |
 | P7.4 | **Clean-machine test (acceptance 1, NF5, NF6):** run the exe as a standard user on a Windows 11 machine or VM without .NET. Windows 11 Home has no Windows Sandbox, so use a VM or a second PC. |
 | P7.5 | **Network audit (NF7):** confirm there are no outbound connections (Resource Monitor) and no networking APIs referenced. |
 | P7.6 | **README.md:** what it does, download/run, Start with Windows, known limitations (10% HFP steps, BT devices without a battery report, headset protocol caveat), and troubleshooting with `--verbose`. |

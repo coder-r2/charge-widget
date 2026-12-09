@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Diagnostic console probes (SPEC §6.4): dump BT properties, HID reports. Not shipped. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>probe</AssemblyName>
+    <RootNamespace>Probe</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChargeWidget\ChargeWidget.csproj" />
+  </ItemGroup>
+
+</Project>
