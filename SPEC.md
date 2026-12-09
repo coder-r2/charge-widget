@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.2 · 2026-12-09
+> **Version:** 1.3 · 2026-12-09
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -161,14 +161,13 @@ Changes apply immediately. There is no Save button.
 **Primary path: direct HID (no NGENUITY dependency).**
 - Open the dongle's **vendor-defined HID collection** on `VID_03F0 PID_0D93 MI_03` with **shared** read/write access. The app must never take exclusive access or disrupt NGENUITY or audio.
 - Send the battery/status request report and parse the response into `{ connected: bool, percent: 0–100, charging: bool }`.
-- **The exact report IDs, request bytes, and response layout are not publicly documented.** They must be established by protocol discovery before this provider is implemented.
-- The findings are recorded in **`docs/stinger2-protocol.md`**: report IDs, byte offsets, value ranges, polling behaviour, and any unsolicited input reports. That document is the normative reference for this provider.
+- The protocol isn't officially documented. It was established by protocol discovery and is recorded in **`docs/stinger2-protocol.md`**: report IDs, byte offsets, value ranges, timing, and unsolicited reports. That document is the **normative reference** for this provider. Items it marks as unverified must not be relied on without a fallback.
 - The app only ever sends request reports that were **observed from NGENUITY or documented for this device family**. It never sends anything resembling firmware-update or configuration commands.
 - **Distinguish three states:**
   - dongle absent → the device is **not listed** (or greyed if previously seen),
   - dongle present but headset off/out of range → **disconnected (greyed)**,
   - headset connected → live %.
-- If the headset pushes unsolicited battery/status input reports, listen to them as well as polling.
+- **Connection state** comes from the dongle's unsolicited connection-state reports, which the app listens for continuously, and from battery-query timeouts. It is never obtained by sending the status query, which resets headset state. **Battery and charging** are polled, because the dongle doesn't push them. Details are in `docs/stinger2-protocol.md` §4–§5.
 - **Detect dongle plug/unplug** through the device-interface arrival/removal notifications (`CM_Register_Notification`), not by polling.
 
 **Fallback path: NGENUITY.** This is used only if protocol discovery concludes that direct HID is infeasible.

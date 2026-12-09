@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-09 (Phase 0 complete)
+> **Last updated:** 2026-12-09 (Phase 1 gate passed, M0 reached)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,18 +10,18 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phase 0 ✅ complete.** Phase 1 (headset protocol discovery) is next. |
-| **Next milestone** | M0 — Headset readable |
-| **Next actions** | P1.1 `probe hid-list` → P1.2 `probe hid-listen` → P1.3 literature review → install USBPcap + Wireshark for P1.4 |
-| **Spec conformance** | ✅ Skeleton conforms to SPEC v1.2 (§6.3 stack, §6.4 layout, NF5 single-file output). NF2 at risk (see Q5). |
-| **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. |
+| **Current phase** | **Phase 1 ✅ gate passed:** direct HID works (D-028). Two verification items stay open (P1.6 points, charging values). Phase 2 (core model) is next. |
+| **Next milestone** | M1 — Bluetooth readable |
+| **Next actions** | Phase 2 (P2.1–P2.7). In parallel, the owner reads NGENUITY % occasionally for P1.6, and re-runs the charging steps when a cable is available (Q6). |
+| **Spec conformance** | ✅ Conforms to SPEC v1.3. HID access is shared-only and the headset command allowlist is enforced in code (§5.2). NF2 at risk (see Q5). |
+| **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
 ## 2. Milestones
 
 | Milestone | Status | Date | Evidence |
 |---|---|---|---|
-| M0 — Headset readable | ⬜ Not started | | |
+| M0 — Headset readable | ✅ Reached (2 deferred checks) | 2026-12-09 | `probe hyperx` reads % (matched NGENUITY), not-charging, connected/off/absent. Deferred: charging=1/2 values (Q6), P1.6 range points (D-031). |
 | M1 — Bluetooth readable | ⬜ Not started | | |
 | M2 — Usable tray app | ⬜ Not started | | |
 | M3 — Feature complete | ⬜ Not started | | |
@@ -44,19 +44,19 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 1 — Headset protocol discovery
 | Step | State | Notes / evidence |
 |---|---|---|
-| P1.1 `probe hid-list` | ⬜ | |
-| P1.2 `probe hid-listen` | ⬜ | |
-| P1.3 Literature review | ⬜ | |
-| P1.4 USBPcap capture of NGENUITY | ⬜ | Needs USBPcap + Wireshark installed |
-| P1.5 Replay requests | ⬜ | |
-| P1.6 Validate vs NGENUITY | ⬜ | |
-| P1.7 `docs/stinger2-protocol.md` | ⬜ | |
-| P1.8 Decision gate | ⬜ | |
+| P1.1 `probe hid-list` | ✅ | 4 collections on MI_03: COL01 consumer (0x000C), COL02 vendor 0xFFC0 (in ids 0x64/0x65), **COL03 vendor 0xFF90: report 0x06, in 20 / out 20 = control channel**, COL04 vendor 0xFF00 (ids 0x90/0xC4/0xE2/0xFF, likely firmware channel, never written). |
+| P1.2 `probe hid-listen` | ✅ | 5-min guided state test (`docs/captures/2026-12-09-state-test/`). Pushes: `BB 01 03` headset off (~4.5 s), `BB 01 01` on (~4.2 s), `BB 01 04` after dongle re-plug. COL02 mirrors as `64 03`/`64 01`. **Battery is never pushed.** Charging steps skipped (no cable available). |
+| P1.3 Literature review | ✅ | Two independent sources agree (`06 FF BB <cmd>`, battery = reply byte 7, charging = reply byte 4): esdedev/nogenuity `docs/PROTOCOL.md` and LennardKittner/HyperXCloudIIWireless `src/devices/cloud_ii_wireless_dts.rs` (lists PID 0x0D93). Cmd 0x01 reported to reset headset state, so it is excluded (D-026). |
+| P1.4 USBPcap capture of NGENUITY | ⏭ | Skipped (D-027): replay already verified the protocol. |
+| P1.5 Replay requests | ✅ | `06 FF BB 02` → byte 7 = % (36%). Bytes 5–6 ≈ mV (3739–3773). `06 FF BB 03` → byte 4 = 0 not charging. ~35–40 ms round trip. Headset off → **no reply** (1 s timeout). Dongle out → `IOException` "device is not connected". |
+| P1.6 Validate vs NGENUITY | 🔄 | Point 1 (15:42): probe **36%** = NGENUITY **36%** ✅. Need ≥ 4 more points across the range (D-031: may close during later phases). |
+| P1.7 `docs/stinger2-protocol.md` | ✅ | v1.0: layout, frame format, allowlist, pushes, state machine, latencies, open items |
+| P1.8 Decision gate | ✅ | **Direct HID feasible** (D-028). Phase 1B skipped. |
 
 ### Phase 1B — NGENUITY fallback (conditional)
 | Step | State | Notes / evidence |
 |---|---|---|
-| P1B.1–P1B.4 | ⬜ | Runs only if the P1.8 gate says direct HID is infeasible |
+| P1B.1–P1B.4 | ⏭ | Skipped: gate passed (D-028) |
 
 ### Phase 2 — Core model & infrastructure
 | Step | State | Notes / evidence |
@@ -128,7 +128,8 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 |---|---|
 | .NET SDK | 10.0.405 (also 8.0.301) ✅ |
 | Git | Repo initialised, branch `main` ✅ |
-| USBPcap + Wireshark | Not installed. Needed for P1.4 |
+| USBPcap + Wireshark | Not needed (P1.4 skipped, D-027) |
+| Headset charging cable | **Not available.** Needed to verify charging values (Q6) |
 | Python 3.13 / Node 24 | Installed, not used by the project |
 | Test hardware | Epic M1 (BLE), Bullets Z2 (Classic BT), HyperX Cloud Stinger 2 Wireless + dongle (`03F0:0D93`), NGENUITY 5.39.0.0 |
 | Clean test machine (no .NET) | Not arranged yet. Needed for P7.4 |
@@ -141,7 +142,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | 2 | BT % matches Settings | ⬜ | |
 | 3 | Bullets Z2 is one row | ⬜ | |
 | 4 | Headset % matches NGENUITY ±5%, ⚡ when charging | ⬜ | |
-| 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | ⬜ | |
+| 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | 🔄 | Data level ✅ (probe): off push ~4.5 s, dongle-out IOException < 2 s. App-level check pending (Phase 5). |
 | 6 | BT device off/on → greyed/live ≤ 5 s | ⬜ | |
 | 7 | 1 h alongside NGENUITY, no errors/dropouts | ⬜ | |
 | 8 | Alert fires once, re-arms after recharge | ⬜ | |
@@ -181,16 +182,23 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-023 | 2026-12-09 | **English-only** satellite resources (`SatelliteResourceLanguages=en`). The UI is English only in v1. | Smaller exe (NF5). No localization requirement exists. | Dev | §3.2 (added) |
 | D-024 | 2026-12-09 | `tools/probe` **references the app project** and reuses its providers/interop rather than duplicating code. | Probes then exercise the exact code that ships | Dev | §6.4 (consistent) |
 | D-025 | 2026-12-09 | Tests reference the app (WinExe) project directly. **No separate Core library.** | Keeps the SPEC §6.4 layout. `InternalsVisibleTo` exposes internals to tests and the probe. Revisit only if it causes build problems. | Dev | §6.4 (consistent) |
+| D-026 | 2026-12-09 | Headset command allowlist is **`0x02` battery and `0x03` charging only**. `0x01` (wireless status) is **excluded** because LennardKittner's code notes it "works but causes state to reset e.g. unmutes the headset". Collection `COL04` is never written. Enforced in code (`Stinger2Protocol.Command`). | Hardware-safety rule (SPEC §5.2, D-017). Connection state must be inferred another way (P1.5). | Dev | §5.2 (consistent) |
+| D-027 | 2026-12-09 | **P1.4 (USBPcap capture of NGENUITY) skipped.** Captured logs from the probes are kept in `docs/captures/` (they contain no device serials or user data). | Literature (P1.3) plus live replay (P1.5) verified the protocol, so installing a kernel capture driver isn't justified. Revisit only if the charging decode fails (Q6). | Dev | — |
+| D-028 | 2026-12-09 | **P1.8 gate: direct HID is feasible.** The NGENUITY fallback (Phase 1B) is not built. | Battery % read directly matched NGENUITY (36% = 36%). Connected / off / absent states are all observable. | Dev | §5.2 (primary path confirmed) |
+| D-029 | 2026-12-09 | Headset **connection state comes from unsolicited `06 FF BB 01 <state>` pushes (1/4 = connected, 3 = off) and from 1 s battery-query timeouts**. Battery and charging are **polled** because they are never pushed. | Only safe way to get connection state without command `0x01` (D-026). Measured latency ~4.5 s. | Dev | §5.2 (updated, v1.3) |
+| D-030 | 2026-12-09 | ⚡ is shown **only when the charging reply byte 4 == 1**. Values 2 (full) and 3 (error) are treated as not charging until verified. | SPEC §4.2: never infer charging. Value meanings come from prior art and are unverified (Q6). | Dev | §4.2 (consistent) |
+| D-031 | 2026-12-09 | **M0 declared reached** with two deferred checks: (a) the remaining P1.6 comparison points, collected opportunistically while later phases proceed; (b) charging-value verification when a cable is available (Q6). Both must be closed before M4. | Feasibility, the main risk of Phase 1, is resolved. Waiting for a full discharge cycle or a cable shouldn't block Phases 2–3. | Dev | — |
 
 ## 7. Open Questions
 
 | # | Question | Resolved by |
 |---|---|---|
-| Q1 | Stinger 2 battery protocol: report IDs, layout, unsolicited reports? | P1.1–P1.8 |
+| Q1 | ~~Stinger 2 battery protocol: report IDs, layout, unsolicited reports?~~ **Resolved:** `docs/stinger2-protocol.md` | P1.1–P1.8 ✅ |
 | Q2 | Which BT connection-state property is reliable for both LE and Classic? | P3.4 |
 | Q3 | Battery bar colour: fixed green or system accent? | P5.7 |
 | Q4 | Publish settings (compression / ReadyToRun) trade-off | P7.3 |
 | Q5 | **NF2 vs NF5 conflict.** The compressed single-file build (64.9 MB) uses ~62 MB private WS even when empty, over the ≤ 60 MB target, because assemblies are decompressed into private memory. Uncompressed builds use ~8 MB but the exe is ~150 MB. Options: (a) keep compression and relax NF2; (b) drop compression and relax the NF5 size estimate; (c) find a middle path (e.g. working-set trimming), re-measured with the real UI. **Owner decision needed.** | P7.3 |
+| Q6 | Charging reply values `1` (charging) / `2` (full) and byte-7 behaviour while charging are **unverified** (no cable during the test). Until verified, ⚡ shows only for value `1` (D-030). | Re-run charging steps of the state test when a cable is available. Required before M4 (acceptance 4). |
 
 ## 8. Change Log
 
@@ -199,3 +207,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-09 | SPEC.md v1.0 drafted from `spec.original.md` + clarification Q&A. |
 | 2026-12-09 | SPEC.md v1.1: moved milestones to PLAN.md and the decision log to STATUS.md (D-018). Removed plan/environment-state details from the spec. PLAN.md v1.0 and STATUS.md created. |
 | 2026-12-09 | **Phase 0 complete.** SPEC.md v1.2: English-only UI added to §3.2 (D-023). PLAN.md P7.3 now explicitly covers the measured NF2/NF5 trade-off (Q5). Decisions D-019 to D-025 logged. |
+| 2026-12-09 | **Phase 1 gate passed (M0).** `docs/stinger2-protocol.md` v1.0 written. SPEC.md v1.3: §5.2 now states how connection state is derived and points to the protocol doc as established (D-029). P1.4 and Phase 1B skipped (D-027, D-028). Decisions D-026 to D-031 logged. |

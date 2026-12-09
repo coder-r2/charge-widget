@@ -1,20 +1,35 @@
-// Diagnostic probes (SPEC §6.4). Commands are added as PLAN phases need them:
-//   hid-list, hid-listen, hyperx   (Phase 1)
-//   bt                             (Phase 3)
+// Diagnostic probes (SPEC §6.4). Not shipped.
+using Probe;
 
 const string Usage = """
     usage: probe <command> [options]
 
-    commands:
-      (none yet; see PLAN.md Phase 1 and Phase 3)
+    HID (PLAN Phase 1):
+      hid-list   [VID:PID | --all]               describe HID collections (default 03F0:0D93)
+      hid-listen [VID:PID] [--seconds N]         passively log input reports from every collection
+      hyperx     [--repeat N] [--interval S]     query Stinger 2 battery + charging (allow-listed commands only)
+      hyperx     --request <02|03> [--wait MS]   send one allow-listed command, dump every report for MS ms
     """;
 
-if (args.Length == 0 || args[0] is "-h" or "--help")
+try
 {
-    Console.WriteLine(Usage);
-    return 0;
+    return args.FirstOrDefault() switch
+    {
+        "hid-list" => HidCommands.List(args[1..]),
+        "hid-listen" => await HidCommands.ListenAsync(args[1..]),
+        "hyperx" => await HyperXCommands.RunAsync(args[1..]),
+        null or "-h" or "--help" => Help(0),
+        var other => Help(2, $"unknown command: {other}"),
+    };
+}
+catch (ArgumentException ex)
+{
+    return Help(2, ex.Message);
 }
 
-Console.Error.WriteLine($"unknown command: {args[0]}");
-Console.Error.WriteLine(Usage);
-return 2;
+static int Help(int code, string? error = null)
+{
+    if (error is not null) Console.Error.WriteLine(error);
+    Console.WriteLine(Usage);
+    return code;
+}

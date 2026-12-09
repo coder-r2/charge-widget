@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 # Project
 artifacts/
 *.pcapng
+
+# Probe captures are reference evidence (D-027)
+!docs/captures/**/*.log
