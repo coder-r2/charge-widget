@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-09 (Phase 3 complete, M1 reached)
+> **Last updated:** 2026-12-11 (Phase 2 complete)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,10 +10,10 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phase 3 ✅ complete (M1).** Phase 2 (P2.2–P2.7, core infrastructure) is next. P2.1 is already done (D-033). |
-| **Next milestone** | M2 — Usable tray app (after Phases 2 and 4) |
-| **Next actions** | P2.2 logger → P2.3 settings/cache stores → P2.4 DeviceRegistry → P2.5 Scheduler → P2.6 AlertService → P2.7 tests. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
-| **Spec conformance** | ✅ Conforms to SPEC v1.5. The BT provider is built exactly per §5.1 (device nodes, `DN_DEVICE_DISCONNECTED`, Device-kind watcher). Headset allowlist enforced (§5.2). NF2 at risk (Q5). |
+| **Current phase** | **Phases 0–3 ✅ complete.** Phase 4 (HyperX provider) is next. |
+| **Next milestone** | M2 — Usable tray app (after Phases 4 and 5) |
+| **Next actions** | P4.1 read implementation → P4.2 dongle hot-plug → P4.3 push listener → P4.4 three states → P4.5 parser tests → P4.6 soak. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
+| **Spec conformance** | ✅ Conforms to SPEC v1.6. Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5. NF2 at risk (Q5). |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
@@ -62,12 +62,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | Step | State | Notes / evidence |
 |---|---|---|
 | P2.1 Model + interfaces | ✅ | `Core/DeviceReading.cs`: `DeviceKind`, `DeviceReading`, `IBatteryProvider` exactly per SPEC §6.2. Pulled into Phase 3 (D-033). |
-| P2.2 Logger | ⬜ | |
-| P2.3 Settings/Cache stores | ⬜ | |
-| P2.4 DeviceRegistry | ⬜ | |
-| P2.5 Scheduler | ⬜ | |
-| P2.6 AlertService | ⬜ | |
-| P2.7 Unit tests | ⬜ | |
+| P2.2 Logger | ✅ | `Core/Log.cs`: two files, 1 MB each, never throws. `--verbose` supported; the app's command-line switch is wired in P5.1. |
+| P2.3 Settings/Cache stores | ✅ | `Settings/`: atomic writes, corrupt file → `.bak` + defaults. Checked with really corrupted files via `probe monitor`. |
+| P2.4 DeviceRegistry | ✅ | `Core/DeviceRegistry.cs`: merge, last-known values, hide/rename, ordering, forget, per-device change events |
+| P2.5 Scheduler | ✅ | `Core/RefreshScheduler.cs`: 60 s poll, ≥ 2 s manual spacing, 250 ms event coalescing, 5 s timeout, full isolation (a provider that throws, hangs or blocks its thread). Resume trigger: `Platform/ResumeNotifier.cs`, real sleep test in P7.2. |
+| P2.6 AlertService | ✅ | `Core/AlertService.cs`: rule is a pure function. Armed state persists through the cache. |
+| P2.7 Unit tests | ✅ | 54 new tests (**91 total**), stable over 15 runs. 8 deliberate bugs injected, all caught. End-to-end harness: `DeviceMonitorTests`. |
 
 ### Phase 3 — Bluetooth provider
 | Step | State | Notes / evidence |
@@ -145,8 +145,8 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | 🔄 | Data level ✅ (probe): off push ~4.5 s, dongle-out IOException < 2 s. App-level check pending (Phase 5). |
 | 6 | BT device off/on → greyed/live ≤ 5 s | 🔄 | Data level ✅: < 1 s both ways (event-driven). App-level check in Phase 5. |
 | 7 | 1 h alongside NGENUITY, no errors/dropouts | ⬜ | Early signal: 5-min state test with 5 s polling. Owner reported no NGENUITY errors; the only change was their own manual mute. Full 1 h soak is P4.6. |
-| 8 | Alert fires once, re-arms after recharge | ⬜ | |
-| 9 | Rename/hide immediate and persistent | ⬜ | |
+| 8 | Alert fires once, re-arms after recharge | 🔄 | Unit tests ✅ (`AlertServiceTests`, `DeviceMonitorTests`). App-level check in Phase 6. |
+| 9 | Rename/hide immediate and persistent | 🔄 | Unit tests ✅ (`DeviceRegistryTests`, `StoreTests`). App-level check in Phase 6. |
 | 10 | Live light/dark switch | ⬜ | |
 | 11 | Start with Windows survives exe move | ⬜ | |
 | 12 | NF1–NF8 met | ⬜ | |
@@ -193,13 +193,18 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-034 | 2026-12-09 | **The Bluetooth provider uses device nodes only.** Paired devices = present `BTHLE\DEV_*` / `BTHENUM\DEV_*` nodes. Connection = **`DN_DEVICE_DISCONNECTED`** (`CM_Get_DevNode_Status`). Change detection = **Device-kind `DeviceWatcher`** on those nodes, watching DevNodeStatus + battery. Association-endpoint (AEP) queries are **not used**. | AEP `FindAllAsync` took 30–60 s per call (it triggers radio discovery), unusable for refresh-on-open. Device nodes read in 9 ms. `DN_DEVICE_DISCONNECTED` is documented and flipped immediately, whereas the undocumented flag `{83DA6326…} 15` lagged 7–13 s and missed a 3 s sleep. Watcher measured < 1 s both ways. | Dev | §5.1 (rewritten, v1.5) |
 | D-035 | 2026-12-09 | Row icon kind comes from **`DEVPKEY_DeviceContainer_Category`**, falling back to **Class of Device**. LE GAP Appearance is not used. | The container category is present on the device node and human-readable (`Input.Mouse`). Appearance was only reachable through the rejected AEP path. | Dev | §5.1 |
 | D-036 | 2026-12-09 | The Bluetooth provider reports battery **only for connected devices**. The node's (possibly stale) value is ignored while disconnected; the registry supplies the last known value. | The node keeps its last battery byte after disconnect (seen: 93% while disconnected), which would look live. SPEC §4.2 wants greyed last-known instead. | Dev | §5.1 |
+| D-037 | 2026-12-11 | Alert details: a **charging device never alerts** (charging only re-arms). Hidden or notifications-off **holds the alert back** rather than using it up. Alerts are evaluated **only on fresh readings**. | Without the first rule, "re-arm when charging" would re-alert on every poll while a low device charges. The third stops alerts firing while the threshold slider is dragged. | Dev | §4.6 (updated, v1.6) |
+| D-038 | 2026-12-11 | A provider counts as failing "repeatedly" after **3 consecutive failures** (about 3 min when polling). | One hiccup shouldn't grey a working device | Dev | §7.5 (updated, v1.6) |
+| D-039 | 2026-12-11 | A device is listed (flyout **and** Settings) only once it has reported a battery **to this app**. Forgetting a device keeps its name/visibility choices. | Makes "ever seen" precise. Consequence: on the very first run, a sleeping mouse appears only after it wakes. | Dev | §4.5, §5.1 (updated, v1.6) |
+| D-040 | 2026-12-11 | Cache is written ~2 s after a change, on exit, and at most every 10 min otherwise. | Avoids a disk write every poll just to update "last seen" | Dev | §7.1 (updated, v1.6) |
+| D-041 | 2026-12-11 | Test-only dependency **Microsoft.Extensions.TimeProvider.Testing 11.1.0** (fake clock). Not shipped. | Tests 60 s polls and 5 s timeouts in milliseconds | Dev | — |
 
 ## 7. Open Questions
 
 | # | Question | Resolved by |
 |---|---|---|
 | Q1 | ~~Stinger 2 battery protocol: report IDs, layout, unsolicited reports?~~ **Resolved:** `docs/stinger2-protocol.md` | P1.1–P1.8 ✅ |
-| Q2 | Which BT connection-state property is reliable for both LE and Classic? | P3.4 |
+| Q2 | ~~Which BT connection-state property is reliable for both LE and Classic?~~ **Resolved by D-034** for LE; Classic still unverified on hardware (D-032). | P3.4 ✅ |
 | Q3 | Battery bar colour: fixed green or system accent? | P5.7 |
 | Q4 | Publish settings (compression / ReadyToRun) trade-off | P7.3 |
 | Q5 | **NF2 vs NF5 conflict.** The compressed single-file build (64.9 MB) uses ~62 MB private WS even when empty, over the ≤ 60 MB target, because assemblies are decompressed into private memory. Uncompressed builds use ~8 MB but the exe is ~150 MB. Options: (a) keep compression and relax NF2; (b) drop compression and relax the NF5 size estimate; (c) find a middle path (e.g. working-set trimming), re-measured with the real UI. **Owner decision needed.** | P7.3 |
@@ -216,3 +221,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-09 | **Phase 1 gate passed (M0).** `docs/stinger2-protocol.md` v1.0 written. SPEC.md v1.3: §5.2 now states how connection state is derived and points to the protocol doc as established (D-029). P1.4 and Phase 1B skipped (D-027, D-028). Decisions D-026 to D-031 logged. |
 | 2026-12-09 | Phase 3 started ahead of Phase 2 (D-033). SPEC.md v1.4: test hardware is now Epic M1 + Stinger 2, and acceptance 2–3 are generalised (D-032). PLAN order of work updated. |
 | 2026-12-09 | **Phase 3 complete (M1).** SPEC.md v1.5: §5.1 rewritten for the device-node design (D-034 to D-036), and the glossary's AEP entry replaced by "device node". PLAN P3.4/P3.6/exit criteria aligned. Evidence in `docs/captures/2026-12-09-bt-latency/`. |
+| 2026-12-11 | **Phase 2 complete.** SPEC.md v1.6: alert, failure, listing and cache-saving details made precise (D-037 to D-040). New diagnostic `probe monitor` runs the whole engine without UI. |

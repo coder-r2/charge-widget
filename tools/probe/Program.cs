@@ -14,6 +14,9 @@ const string Usage = """
       bt                                         merged device table (what the app will see)
       bt --raw                                   unmerged endpoints + battery-carrying device nodes
       bt --watch [--seconds N] [--interval S]    log changes with timestamps (latency measurement)
+
+    Whole engine, no UI (PLAN Phase 2):
+      monitor [--seconds N] [--threshold P] [--data DIR] [--verbose]
     """;
 
 try
@@ -24,6 +27,7 @@ try
         "hid-listen" => await HidCommands.ListenAsync(args[1..]),
         "hyperx" => await HyperXCommands.RunAsync(args[1..]),
         "bt" => await BtCommands.RunAsync(args[1..]),
+        "monitor" => await MonitorCommands.RunAsync(args[1..]),
         null or "-h" or "--help" => Help(0),
         var other => Help(2, $"unknown command: {other}"),
     };

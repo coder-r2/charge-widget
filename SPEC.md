@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.5 · 2026-12-09
+> **Version:** 1.6 · 2026-12-11
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -119,10 +119,10 @@ Anchored to the tray area, just above the taskbar, aligned like the native Windo
 
 ### 4.5 Settings window
 A small single window, opened from the context menu, containing:
-- **Devices list.** Every device ever seen, with:
+- **Devices list.** Every device that has ever reported a battery, with:
   - a **visibility** checkbox (unchecked = hidden from the flyout, the tooltip, and notifications), and
   - an editable **display name** with a "reset to default" option.
-  - It also has an option to **forget** a disconnected device, which removes it from the cache.
+  - It also has an option to **forget** a disconnected device, which removes it from the cache. Its name and visibility choices are kept, and it returns by itself if it connects again.
 - **Low-battery threshold:** slider or number box, 5–50%, default **20%**.
 - **Low-battery notifications:** on/off toggle, default **on**.
 - **Start with Windows:** toggle, mirrored with the context menu.
@@ -131,7 +131,9 @@ Changes apply immediately. There is no Save button.
 
 ### 4.6 Low-battery notifications
 - Fire **once per device** when a **connected**, non-hidden device's battery drops to `≤ threshold`.
-- Re-arm when that device's battery rises to `> threshold + 5` (hysteresis, which avoids flapping on coarse 10% readings) or when it is seen charging.
+- Re-arm when that device's battery rises to `> threshold + 5` (hysteresis, which avoids flapping on coarse 10% readings) or when it is seen charging. A charging device never alerts; one unplugged while still low alerts again.
+- While a device is hidden or notifications are off, its alert is held back, not used up: it fires on the next reading once allowed, if the device is still low.
+- Alerts are evaluated only when a fresh reading arrives, so dragging the threshold slider never triggers one.
 - Never fire for disconnected devices or for unknown (`—`) readings.
 - Never fire on app startup for a device that was already below threshold at the previous app exit. The "already notified" state persists in the cache.
 - Text: **"{Name} battery low — {N}%"**.
@@ -162,7 +164,7 @@ Changes apply immediately. There is no Save button.
 - Battery is taken only from **connected** devices. A disconnected device shows its last known value (§4.2).
 - **Device category (for the icon):** `DEVPKEY_DeviceContainer_Category` on the device node (e.g. `Input.Mouse`). Fall back to `DEVPKEY_Bluetooth_ClassOfDevice` (Classic), then to "generic".
 - **Change detection:** a `DeviceWatcher` of the **Device** kind (no radio discovery) on the Bluetooth device nodes. It watches `DEVPKEY_Device_DevNodeStatus` and `DEVPKEY_Bluetooth_Battery`, and signals add/remove/connect/disconnect immediately (measured < 1 s). Battery values are also **polled** (§7.4), because a change event for them isn't guaranteed.
-- Devices that are paired but have never reported a battery are **hidden**: we can't show anything useful about them. Devices that reported once and are now disconnected follow the greyed-out rule.
+- Devices that are paired but have never reported a battery **to this app** are **hidden** everywhere, including the Settings list: we can't show anything useful about them. Devices that reported once and are now disconnected follow the greyed-out rule.
 
 **Known limitation (document in README):** many Classic BT headsets report battery in **10% steps** through the HFP AT command. The app shows what Windows reports.
 
@@ -283,6 +285,7 @@ Location: **`%APPDATA%\ChargeWidget\`**. The exe stays portable, and settings su
 `cache.json` holds the last known reading per device id (percent, charging, timestamp, name, kind) and the alert "armed" flag.
 
 - Writes are atomic (write temp file, then replace).
+- Settings are saved on every change. The cache is saved ~2 s after a device's state changes, on exit, and otherwise at most every 10 min (to keep "last seen" fresh without constant disk writes).
 - A corrupt or unreadable file is renamed to `*.bak` and replaced with defaults. The app never crashes because of it.
 
 ### 7.2 Start with Windows
@@ -307,7 +310,7 @@ The flyout re-renders only the rows that changed.
 
 ### 7.5 Errors & diagnostics
 - Provider failures are logged to `%APPDATA%\ChargeWidget\logs\` and never shown as dialogs.
-- If a provider fails repeatedly, its devices keep showing their last known values, greyed.
+- If a provider fails **3 times in a row**, its devices keep showing their last known values, greyed, until it works again.
 - `--verbose` CLI flag: debug-level logging, including raw HID reports in hex. This helps protocol debugging.
 
 ## 8. Non-Functional Requirements
