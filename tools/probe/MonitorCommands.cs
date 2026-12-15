@@ -1,6 +1,7 @@
 using ChargeWidget.Core;
 using ChargeWidget.Platform;
 using ChargeWidget.Providers.Bluetooth;
+using ChargeWidget.Providers.HyperX;
 using ChargeWidget.Settings;
 
 namespace Probe;
@@ -19,7 +20,7 @@ internal static class MonitorCommands
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
 
         Console.WriteLine($"data folder: {paths.Root}   threshold: {settings.Current.LowBatteryThreshold}%");
-        using var monitor = new DeviceMonitor([new BluetoothProvider()], settings, new CacheStore(paths.CacheFile), new ConsoleSink());
+        using var monitor = new DeviceMonitor([new BluetoothProvider(), new HyperXStinger2Provider()], settings, new CacheStore(paths.CacheFile), new ConsoleSink());
         using var resume = new ResumeNotifier(monitor.RefreshNow);
 
         Console.WriteLine($"[{Args.Now()}] from cache:");

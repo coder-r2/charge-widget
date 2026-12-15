@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using ChargeWidget.Core;
 using ChargeWidget.Platform.Hid;
 using System.IO;
 using ChargeWidget.Providers.HyperX;
@@ -5,11 +7,13 @@ using static ChargeWidget.Providers.HyperX.Stinger2Protocol;
 
 namespace Probe;
 
-/// <summary>PLAN P1.5/P1.6: replay allow-listed Stinger 2 requests and decode replies.</summary>
+/// <summary>PLAN P1.5/P1.6: replay allow-listed Stinger 2 requests and decode replies. P4: run the real provider.</summary>
 internal static class HyperXCommands
 {
     public static async Task<int> RunAsync(string[] args)
     {
+        if (Args.Flag(args, "--watch")) return await WatchAsync(args);
+
         if (Args.Value(args, "--request") is string raw)
         {
             var cmd = (Command)Convert.ToByte(raw, 16);
@@ -56,8 +60,7 @@ internal static class HyperXCommands
 
     private static HidConnection? OpenControl()
     {
-        var control = HidEnumerator.Enumerate(VendorId, ProductId)
-            .FirstOrDefault(d => d.InterfaceNumber == ControlInterface && d.OutputReportIds.Contains(ReportId));
+        var control = HidEnumerator.Enumerate(VendorId, ProductId).FirstOrDefault(IsControlCollection);
         if (control is null)
         {
             Console.WriteLine($"[{Args.Now()}] control collection not found (dongle unplugged?)");
@@ -99,6 +102,69 @@ internal static class HyperXCommands
             Console.WriteLine($"[{Args.Now()}] << {Args.Hex(report)}");
         }
     }
+
+    /// <summary>
+    /// PLAN P4.4/P4.6: the shipping provider, read every <c>--interval</c> seconds and on every change event
+    /// (connection push, dongle plug/unplug). Prints each reading with its read time; for state tests and the soak.
+    /// </summary>
+    private static async Task<int> WatchAsync(string[] args)
+    {
+        int seconds = Args.Int(args, "--seconds", 300);
+        var poll = TimeSpan.FromSeconds(Args.Double(args, "--interval", 60));
+        var logs = Path.Combine(Path.GetTempPath(), "ChargeWidget-probe", "logs");
+        Log.Initialize(logs, Args.Flag(args, "--verbose"));
+
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+
+        using var provider = new HyperXStinger2Provider();
+        var changed = new SemaphoreSlim(0);
+        provider.DevicesChanged += (_, _) =>
+        {
+            Console.WriteLine($"[{Args.Now()}] event: DevicesChanged");
+            changed.Release();
+        };
+
+        Console.WriteLine($"[{Args.Now()}] watching for {seconds}s, polling every {poll.TotalSeconds}s (Ctrl+C to stop); log: {logs}");
+        int reads = 0, failures = 0;
+        while (!stop.IsCancellationRequested)
+        {
+            var clock = Stopwatch.StartNew();
+            try
+            {
+                var readings = await provider.ReadAllAsync(stop.Token);
+                reads++;
+                var text = readings.Count == 0 ? "dongle absent" : string.Join("  |  ", readings.Select(Describe));
+                Console.WriteLine($"[{Args.Now()}] {text}  ({clock.ElapsedMilliseconds} ms)");
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                Console.WriteLine($"[{Args.Now()}] READ FAILED: {ex.GetType().Name}: {ex.Message}");
+            }
+
+            try
+            {
+                await changed.WaitAsync(poll, stop.Token);
+                await Task.Delay(250, stop.Token); // coalesce event bursts, like the app's scheduler
+                while (changed.CurrentCount > 0) changed.Wait(0);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+        Console.WriteLine($"[{Args.Now()}] done: {reads} reads, {failures} failures");
+        return failures == 0 ? 0 : 1;
+    }
+
+    private static string Describe(DeviceReading r) =>
+        $"{r.DefaultName}: {(r.IsConnected ? "connected" : "headset off")} {(r.Percent is int p ? $"{p}%" : "—")}" +
+        $" charging={r.IsCharging?.ToString() ?? "?"}";
 
     private static string ChargingText(byte b) => b switch
     {

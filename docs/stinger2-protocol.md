@@ -2,7 +2,7 @@
 
 > **Normative reference for SPEC §5.2.** The `HyperXStinger2Provider` must implement exactly what is written here. Anything not marked ✅ *verified* is a hypothesis and must not be relied on without a fallback.
 >
-> **Status:** v1.0 · 2026-12-09 · established in PLAN Phase 1.
+> **Status:** v1.1 · 2026-12-15 · established in PLAN Phase 1; §3 and §5 refined in Phase 4 (STATUS D-044).
 > **Device:** USB dongle `VID 0x03F0` (HP Inc.) / `PID 0x0D93`, product string "HyperX Cloud Stinger 2 Wireless", device version `0x100C` (4108).
 > **Evidence:** live replay with `probe hyperx` and passive capture with `probe hid-listen`. Raw logs are in [`captures/2026-12-09-state-test/`](captures/2026-12-09-state-test/).
 > **Prior art (hypotheses, then verified here):** esdedev/nogenuity `docs/PROTOCOL.md`; LennardKittner/HyperXCloudIIWireless `src/devices/cloud_ii_wireless_dts.rs`.
@@ -57,6 +57,8 @@ Rationale: STATUS D-017, D-026.
 - With the headset off, **no reply at all**. The dongle stays silent; it doesn't send an error frame.
 - Use a **1 s reply timeout**.
 - Requests are sent one at a time. Wait for the matching reply (byte 3 == cmd) or the timeout before sending the next.
+- **A reply is occasionally lost while the headset is on.** The 2026-12-09 state test has one battery request out of 35 with no reply (15:48:22), followed by a normal charging reply. So one unanswered battery query is retried once before the headset is taken as off (STATUS D-044).
+- A pending read may stay outstanding on the same handle while a request is written (verified 2026-12-15 with an unbuffered `FileStream`).
 
 ## 4. Unsolicited pushes (✅ verified)
 
@@ -82,13 +84,16 @@ Frames `06 FF BB 06 …`, `06 FF BB 0B E7 …` and `06 FF BB 07 14 …` were see
 |---|---|
 | No control collection for `03F0:0D93` present | **Absent.** Not listed, or greyed if previously seen (SPEC §5.2). |
 | `IOException` "device is not connected" on read/write, or device-interface removal notification | **Absent.** Close the handle and wait for the arrival notification. |
-| Push `01 03`, or battery query times out (1 s) | **Headset off.** Greyed, last known value (SPEC §4.2). |
-| Push `01 01` / `01 04` | **Connected.** Issue a battery + charging query immediately. |
-| Battery reply received | **Connected**, % = b7 |
+| Push `01 03` (or any `01` push) | Re-read at once: the battery query below decides. |
+| Battery query unanswered **twice** (2 × 1 s) | **Headset off.** Greyed, last known value (SPEC §4.2). The charging query is skipped. |
+| Battery reply received | **Connected**, % = b7 (a value above 100 = unknown, shown as `—`). Then the charging query; no reply = charging unknown. |
+| Read-loop error that is **not** an I/O error | A software fault: reported as a provider failure (SPEC §7.5), never as "absent". |
 
 **On open (app start or dongle arrival):**
 1. Start a continuous read loop on the control collection (it handles both pushes and replies).
-2. Send a battery query. A reply means connected; a timeout means headset off.
+2. Send a battery query. A reply means connected; two timeouts mean headset off.
+
+A reply is matched by its command byte only, so a reply to the same request sent by NGENUITY is accepted too (same content). Replies to other commands, `0x20`/`0x21`/`0x06`/`0x0B`/`0x07` frames and non-frames are ignored.
 
 **Polling:** battery + charging every 60 s while connected (SPEC §7.4). While headset-off, a cheap battery query every 60 s is harmless (it just times out) and catches a missed push.
 

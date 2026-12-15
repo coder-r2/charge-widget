@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.7 · 2026-12-15
+> **Version:** 1.8 · 2026-12-15
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -180,6 +180,7 @@ Changes apply immediately. There is no Save button.
   - headset connected → live %.
 - **Connection state** comes from the dongle's unsolicited connection-state reports, which the app listens for continuously, and from battery-query timeouts. It is never obtained by sending the status query, which resets headset state. **Battery and charging** are polled, because the dongle doesn't push them. Details are in `docs/stinger2-protocol.md` §4–§5.
 - **Detect dongle plug/unplug** through the device-interface arrival/removal notifications (`CM_Register_Notification`), not by polling.
+- **Display name:** the dongle's HID product string ("HyperX Cloud Stinger 2 Wireless"), which is the name Windows shows for it. The user can rename it (§4.5).
 
 **Fallback path: NGENUITY.** This is used only if protocol discovery concludes that direct HID is infeasible.
 - Investigate whether NGENUITY exposes the battery through readable local state: logs, a local DB/JSON in its package `LocalState`, a local socket/IPC, or an accessible window/UIA element. Choose the least fragile option.

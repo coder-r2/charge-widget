@@ -9,6 +9,8 @@ const string Usage = """
       hid-listen [VID:PID] [--seconds N]         passively log input reports from every collection
       hyperx     [--repeat N] [--interval S]     query Stinger 2 battery + charging (allow-listed commands only)
       hyperx     --request <02|03> [--wait MS]   send one allow-listed command, dump every report for MS ms
+      hyperx     --watch [--seconds N] [--interval S] [--verbose]
+                                                 run the app's HyperX provider: reads on poll + change events
 
     Bluetooth (PLAN Phase 3):
       bt                                         merged device table (what the app will see)

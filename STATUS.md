@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-15 (docs/code conformance audit)
+> **Last updated:** 2026-12-15 (Phase 4 in progress: provider built, hardware validation running)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,10 +10,10 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phases 0–3 ✅ complete** (Phase 1 with two deferred checks, D-031). Phase 4 (HyperX provider) is next. |
+| **Current phase** | Phases 0–3 ✅ complete (Phase 1 with two deferred checks, D-031). **Phase 4 🔄** (HyperX provider): built and unit-tested, hardware state checks ✅, 1 h soak in progress. |
 | **Next milestone** | M2 — Usable tray app (after Phases 4 and 5) |
-| **Next actions** | P4.1 read implementation → P4.2 dongle hot-plug → P4.3 push listener → P4.4 three states → P4.5 parser tests → P4.6 soak. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
-| **Spec conformance** | ✅ Conforms to SPEC v1.7 (audited 2026-12-15, see change log). Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5. NF2 at risk (Q5). 92 unit tests pass. |
+| **Next actions** | Finish the P4.6 soak (ends ~16:59) → close Phase 4 → Phase 5 (tray & flyout UI). Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
+| **Spec conformance** | ✅ Conforms to SPEC v1.8 and `docs/stinger2-protocol.md` v1.1. Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5; HyperX provider per §5.2. NF2 at risk (Q5). **130 unit tests pass.** |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
@@ -49,7 +49,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | P1.3 Literature review | ✅ | Two independent sources agree (`06 FF BB <cmd>`, battery = reply byte 7, charging = reply byte 4): esdedev/nogenuity `docs/PROTOCOL.md` and LennardKittner/HyperXCloudIIWireless `src/devices/cloud_ii_wireless_dts.rs` (lists PID 0x0D93). Cmd 0x01 reported to reset headset state, so it is excluded (D-026). |
 | P1.4 USBPcap capture of NGENUITY | ⏭ | Skipped (D-027): replay already verified the protocol. |
 | P1.5 Replay requests | ✅ | `06 FF BB 02` → byte 7 = % (36%). Bytes 5–6 ≈ mV (3739–3773). `06 FF BB 03` → byte 4 = 0 not charging. ~35–40 ms round trip. Headset off → **no reply** (1 s timeout). Dongle out → `IOException` "device is not connected". |
-| P1.6 Validate vs NGENUITY | 🔄 | Point 1 (15:42): probe **36%** = NGENUITY **36%** ✅. Need ≥ 4 more points across the range (D-031: may close during later phases). |
+| P1.6 Validate vs NGENUITY | 🔄 | Point 1 (2026-12-09 15:42): probe **36%** = NGENUITY **36%** ✅. Point 2 (2026-12-15 16:04, engine): **88%** = NGENUITY **88%** ✅. Need ≥ 3 more points across the range (D-031: may close during later phases). |
 | P1.7 `docs/stinger2-protocol.md` | ✅ | v1.0: layout, frame format, allowlist, pushes, state machine, latencies, open items |
 | P1.8 Decision gate | ✅ | **Direct HID feasible** (D-028). Phase 1B skipped. |
 
@@ -83,12 +83,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 4 — HyperX provider
 | Step | State | Notes / evidence |
 |---|---|---|
-| P4.1 Read implementation | ⬜ | |
-| P4.2 Dongle hot-plug | ⬜ | |
-| P4.3 Unsolicited listener | ⬜ | |
-| P4.4 Three-state mapping | ⬜ | |
-| P4.5 Parser tests | ⬜ | |
-| P4.6 1 h coexistence soak | ⬜ | |
+| P4.1 Read implementation | ✅ | `Providers/HyperX/HyperXStinger2Provider.cs`, `Stinger2Session.cs`: one shared handle, continuous read loop, one request at a time, 1 s reply timeout, battery retried once (D-044). Hardware: 90% = earlier probe 90%, a full read (battery + charging) takes ~80 ms, with NGENUITY running. |
+| P4.2 Dongle hot-plug | ✅ | `Platform/Devices/DeviceInterfaceNotifier.cs` (`CM_Register_Notification` on the HID interface class, filtered to `VID_03F0&PID_0D93`). Hardware 2026-12-15: re-plug noticed at 15:58:34.9, before the next 60 s poll (due 15:58:58). The first open, mid-enumeration, failed with "device does not exist" and was treated as absent; the next notification opened it. Unplug: read loop got "device is not connected" and the row greyed 7 ms later. |
+| P4.3 Unsolicited listener | ✅ | `01 <state>` pushes raise `DevicesChanged`; the re-read confirms. Hardware: on-push → live in 110 ms; off-push → greyed in 2 s (two 1 s timeouts). Frames `20`/`21`/`06`/`0B`/`07` arrived and were ignored. |
+| P4.4 Three-state mapping | ✅ | Absent → no reading; two unanswered battery queries → disconnected; reply → connected. `IsCharging` only from the charging reply (D-030). Non-I/O loop errors are provider failures. Hardware (engine level, `probe monitor`): off → greyed 89% at 15:55:58; on → live 15:56:49; dongle out → greyed 15:57:51; dongle in + headset link → live 15:58:41. Also tracked a 4 s link drop (15:57:36–40) correctly. |
+| P4.5 Parser tests | ✅ | `Stinger2ProtocolTests` (fixtures from `docs/captures/2026-12-09-state-test/` + 2026-12-15 frames) and `HyperXStinger2ProviderTests` (fake dongle + fake clock): **38 new tests, 130 total**, stable over 5 runs. 3 deliberate bugs injected (no retry, any frame treated as a push, reply matched without command byte), all caught. |
+| P4.6 1 h coexistence soak | 🔄 | Started 2026-12-15 15:43 with `probe monitor --seconds 4500 --verbose` (whole engine, 60 s polling) alongside NGENUITY. |
 
 ### Phase 5 — Tray & flyout UI
 | Step | State | Notes / evidence |
@@ -142,7 +142,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | 2 | BT % matches Settings | 🔄 | Data level ✅: probe 93% = Settings 93% (Epic M1). App-level check in Phase 5. |
 | 3 | Multi-node Classic device is one row | 🔄 | Unit test ✅ (recorded Bullets Z2 ids). Hardware check whenever a Classic device is next paired (D-032). |
 | 4 | Headset % matches NGENUITY ±5%, ⚡ when charging | ⬜ | |
-| 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | 🔄 | Data level ✅ (probe): off push ~4.5 s, dongle-out IOException < 2 s. App-level check pending (Phase 5). |
+| 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | 🔄 | Engine level ✅ (2026-12-15, real scheduler + registry): off → greyed ~2 s after the push (~6.5 s after power-off); dongle out → greyed 7 ms after the I/O error. Flyout check pending (Phase 5). |
 | 6 | BT device off/on → greyed/live ≤ 5 s | 🔄 | Data level ✅: < 1 s both ways (event-driven). App-level check in Phase 5. |
 | 7 | 1 h alongside NGENUITY, no errors/dropouts | ⬜ | Early signal: 5-min state test with 5 s polling. Owner reported no NGENUITY errors; the only change was their own manual mute. Full 1 h soak is P4.6. |
 | 8 | Alert fires once, re-arms after recharge | 🔄 | Unit tests ✅ (`AlertServiceTests`, `DeviceMonitorTests`). App-level check in Phase 6. |
@@ -199,6 +199,9 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-040 | 2026-12-11 | Cache is written ~2 s after a change, on exit, and at most every 10 min otherwise. | Avoids a disk write every poll just to update "last seen" | Dev | §7.1 (updated, v1.6) |
 | D-041 | 2026-12-11 | Test-only dependency **Microsoft.Extensions.TimeProvider.Testing 11.1.0** (fake clock). Not shipped. | Tests 60 s polls and 5 s timeouts in milliseconds | Dev | — |
 | D-042 | 2026-12-15 | Bluetooth display name falls back **FriendlyName → DeviceDesc → MAC**, all read from the device node. | Already the Phase 3 behaviour but missing from the spec (found in the conformance audit). DeviceDesc is a better fallback than a bare MAC and still comes from the device node, not a service node. | Dev | §5.1 (v1.7) |
+| D-043 | 2026-12-15 | The headset's default name is the dongle's **HID product string** ("HyperX Cloud Stinger 2 Wireless"), falling back to that constant. | Matches SPEC §4.2 "Windows friendly name" for a non-Bluetooth device. The user can shorten it by renaming. | Dev | §5.2 (v1.8) |
+| D-044 | 2026-12-15 | An unanswered battery query is **retried once** before the headset counts as off. When it is off, a read takes 2 s instead of 1 s. | The 2026-12-09 capture shows one lost battery reply in 35 polls while the headset was on. Without a retry, that would grey the headset for a whole poll interval. | Dev | protocol doc §3, §5 (v1.1) |
+| D-045 | 2026-12-15 | `HidConnection` stays on an **unbuffered `FileStream`** and now also offers a wait-forever read. `RandomAccess` was tried and rejected. | The provider keeps a read pending while it writes requests. `RandomAccess`'s public API throws `NotSupportedException` for unseekable handles such as HID. The unbuffered FileStream was verified on the dongle with a read pending during writes. | Dev | — |
 
 ## 7. Open Questions
 
@@ -224,3 +227,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-09 | **Phase 3 complete (M1).** SPEC.md v1.5: §5.1 rewritten for the device-node design (D-034 to D-036), and the glossary's AEP entry replaced by "device node". PLAN P3.4/P3.6/exit criteria aligned. Evidence in `docs/captures/2026-12-09-bt-latency/`. |
 | 2026-12-11 | **Phase 2 complete.** SPEC.md v1.6: alert, failure, listing and cache-saving details made precise (D-037 to D-040). New diagnostic `probe monitor` runs the whole engine without UI. |
 | 2026-12-15 | **Conformance audit (docs ↔ code).** Code: `BluetoothNodeReader` now also reads LE service nodes (`BTHLEDEVICE`), which SPEC §5.1 groups by MAC but the reader never listed; new merge test (device node's battery wins), **92 tests**. Removed the unused `HidConnection.GetInputReport` (HID GET_REPORT): not an allow-listed request (SPEC §5.2, protocol doc §2–3). Probe help text no longer mentions AEP "endpoints". SPEC.md v1.7: §2 headset HID row states the discovered control channel (D-028 outcome); §5.1 lists the enumerated node kinds, device-node-first battery order and the name fallback (D-042); §7.1 "timestamp" → "last-seen time". PLAN.md v1.1: P3.1, P3.2, P3.5 aligned with the Phase 3 outcome (D-035). |
+| 2026-12-15 | **Phase 4 started.** HyperX provider, hot-plug notifier, probe `hyperx --watch`, and `probe monitor` now runs both providers. SPEC.md v1.8: §5.2 display name (D-043). `docs/stinger2-protocol.md` v1.1: lost-reply retry and refined state table (D-044). D-045 logged. |

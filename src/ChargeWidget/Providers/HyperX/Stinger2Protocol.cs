@@ -1,3 +1,5 @@
+using ChargeWidget.Platform.Hid;
+
 namespace ChargeWidget.Providers.HyperX;
 
 /// <summary>
@@ -13,6 +15,23 @@ internal static class Stinger2Protocol
     public const byte ReportId = 0x06;
     public const byte Header1 = 0xFF;
     public const byte Header2 = 0xBB;
+
+    /// <summary>A connected headset answers in ~40 ms; one that is off never answers (protocol doc §3).</summary>
+    public static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// The control collection: interface 3, output report 0x06 (protocol doc §1). Matched on its
+    /// properties, not on "COL03", which is a Windows numbering detail.
+    /// </summary>
+    public static bool IsControlCollection(HidDeviceInfo d) =>
+        d.VendorId == VendorId && d.ProductId == ProductId && d.InterfaceNumber == ControlInterface && d.OutputReportIds.Contains(ReportId);
+
+    /// <summary>Cheap test on a device-interface path (e.g. from an arrival notification): is it this dongle?</summary>
+    public static bool IsDonglePath(string path) =>
+        path.Contains($"vid_{VendorId:x4}&pid_{ProductId:x4}", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Battery reply byte 7 = percent. Null if out of range.</summary>
+    public static int? BatteryPercent(Frame batteryReply) => batteryReply.Byte7 <= 100 ? batteryReply.Byte7 : null;
 
     /// <summary>
     /// The only commands this app may send (SPEC §5.2 hardware-safety rule).

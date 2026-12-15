@@ -23,3 +23,7 @@ CM_Get_DevNode_Property
 CM_GETIDLIST_FILTER_ENUMERATOR
 CM_GETIDLIST_FILTER_PRESENT
 CM_Get_DevNode_Status
+
+// Device-interface arrival/removal (Phase 4: dongle hot-plug, SPEC §5.2)
+CM_Register_Notification
+CM_Unregister_Notification
