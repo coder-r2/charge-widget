@@ -7,6 +7,7 @@
     <RootNamespace>ChargeWidget</RootNamespace>
     <Product>Charge Widget</Product>
     <Version>0.0.1</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <!-- Distribution: one self-contained, single-file, compressed x64 exe (SPEC §8 NF5). -->

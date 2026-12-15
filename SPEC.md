@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.8 · 2026-12-15
+> **Version:** 1.9 · 2026-12-15
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -59,8 +59,10 @@ The app targets **Windows 11 x64 only**. Windows 10 and ARM64 are not goals; the
 
 ## 4. User Experience
 
+The app has **no main window and no taskbar button**. It runs in the background, and its only permanent UI is one icon in the taskbar's notification area. The flyout (§4.2) and the Settings window (§4.5) appear only on demand.
+
 ### 4.1 Tray icon
-- **Static** app icon (a simple battery glyph that adapts to light/dark taskbar).
+- **Static** app icon: a simple battery glyph (Segoe Fluent Icons, drawn at runtime: white on a dark taskbar, black on a light one).
 - **Tooltip** (on hover) lists all visible devices, e.g.:
   ```
   Charge Widget
@@ -68,12 +70,13 @@ The app targets **Windows 11 x64 only**. Windows 10 and ARM64 are not goals; the
   Epic M1 — 93%
   Bullets Z2 — 90%
   ```
-  (The Windows tooltip limit is 127 chars. Truncate gracefully with "…".)
+  Disconnected devices end with " (off)" and an unknown battery shows `—`. Names longer than 28 characters are shortened with "…".
+  (The Windows tooltip limit is 127 chars. Lines that don't fit are dropped whole and a final "…" line marks the cut.)
 - **Left-click** toggles the flyout.
 - **Right-click** opens the context menu (§4.4).
 
 ### 4.2 Flyout
-Anchored to the tray area, just above the taskbar, aligned like the native Windows 11 flyouts. Taskbar position (bottom/top/left/right) and multi-monitor DPI must be handled.
+Anchored to the tray area: 12 px (scaled for DPI) from the taskbar, centred on the tray icon, and kept 12 px inside the icon's monitor. If Windows can't report the icon's position, the cursor position is used. Taskbar position (bottom/top/left/right) and multi-monitor DPI must be handled. The list scrolls if the flyout would be taller than the screen.
 
 ```
 ┌──────────────────────────────────────┐
@@ -96,7 +99,7 @@ Anchored to the tray area, just above the taskbar, aligned like the native Windo
 | Type icon | Derived from the device category: headphones/headset, mouse, keyboard, gamepad, phone, speaker, generic. Uses Segoe Fluent Icons glyphs (no bundled image assets). |
 | Name | Custom name if the user renamed the device, otherwise the Windows friendly name. Ellipsize if too long. |
 | Percent | Integer `0–100` followed by `%`. Show `—` if the device is connected but its battery is unknown. |
-| Battery bar | Thin horizontal bar filled to the %. Colour: **red** if `% ≤ threshold`, **amber** if `% ≤ threshold + 20`, otherwise **green** (or the system accent; decided at implementation, documented here once chosen). |
+| Battery bar | Thin horizontal bar filled to the %. Colour: **red** if `% ≤ threshold`, **amber** if `% ≤ threshold + 20`, otherwise **green**. A fixed traffic light, not the system accent, which could itself be red or orange. Shown only for connected devices with a known %. |
 | Charging ⚡ | Shown only when the provider positively reports charging. Never inferred. |
 | Disconnected | Whole row at ~45% opacity, showing the last known % and "last seen X ago". Sorted below connected devices. |
 
@@ -108,10 +111,11 @@ Anchored to the tray area, just above the taskbar, aligned like the native Windo
 
 ### 4.3 Theme
 - Follows Windows **app mode** (light/dark) live, with no restart needed.
-- Windows 11 look: rounded corners, Mica/Acrylic backdrop through DWM (`DWMWA_SYSTEMBACKDROP_TYPE`), Segoe UI Variable font.
-- Respects the Windows **High Contrast** and **text scaling** settings without breaking layout.
+- Windows 11 look: rounded corners, Acrylic backdrop through DWM (`DWMWA_SYSTEMBACKDROP_TYPE` = transient window, as the native flyouts use; Windows 11 22H2+), Segoe UI Variable font. Without backdrop support the flyout uses the solid Windows 11 flyout colour.
+- Respects the Windows **High Contrast** setting (Windows' own colours, no backdrop, no reduced opacity) and **text size** setting (the whole flyout scales; layout doesn't break).
 
 ### 4.4 Context menu (right-click)
+The standard Windows popup menu, with these items:
 - Refresh now
 - Settings…
 - ✓ Start with Windows
@@ -234,7 +238,7 @@ interface IBatteryProvider : IDisposable {
 |---|---|---|
 | Language/runtime | **C# on .NET 10 (LTS)** | Current LTS (.NET 8 support ended Nov 2026). First-class Win32/WinRT interop. Building requires the .NET 10 SDK. |
 | UI | **WPF** | Mature, no extra runtime, easy Win11 styling with DWM backdrop. WinUI 3 / Windows App SDK was rejected because it adds bulk and complicates unpackaged single-file deploy. |
-| Tray icon | Direct `Shell_NotifyIconW` P/Invoke (or the small **H.NotifyIcon.Wpf** package) | No WinForms dependency. |
+| Tray icon | Direct `Shell_NotifyIconW` P/Invoke (`NOTIFYICON_VERSION_4`) owned by a hidden top-level window; native popup menu | No WinForms dependency and no third-party package. |
 | Win32 interop | **CsWin32** source generator | Typed P/Invoke for CfgMgr32, HID (`HidD_*`), and DWM. No hand-written signatures. |
 | WinRT | `net10.0-windows10.0.22621.0` TFM | Gives `Windows.Devices.Enumeration` without extra packages. |
 | Settings | `System.Text.Json` (source-generated) | No reflection, trim-friendly. |
@@ -296,6 +300,8 @@ Location: **`%APPDATA%\ChargeWidget\`**. The exe stays portable, and settings su
 
 ### 7.3 Single instance
 A named mutex. A second launch signals the running instance to open its flyout, then exits.
+
+A launch without `--background` opens the flyout once the app is up, so starting it by hand visibly does something. `--background` (used by Start with Windows) starts in the tray only.
 
 ### 7.4 Refresh policy
 | Trigger | Action |

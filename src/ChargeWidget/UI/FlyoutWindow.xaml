@@ -1,0 +1,170 @@
+<Window x:Class="ChargeWidget.UI.FlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ChargeWidget.UI"
+        Title="Charge Widget"
+        AutomationProperties.Name="Charge Widget"
+        Width="340" SizeToContent="Height"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Left="-32000" Top="-32000"
+        Background="{DynamicResource FlyoutBackground}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <!-- No caption or resize border; the DWM frame stays, which gives the Windows 11 rounded corners, shadow and backdrop. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" GlassFrameThickness="-1" ResizeBorderThickness="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="Glyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+
+        <Style x:Key="FocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="-1" RadiusX="5" RadiusY="5" Stroke="{DynamicResource Focus}" StrokeThickness="2" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="4" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Pressed}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Row" TargetType="ListBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            <Setter Property="Opacity" Value="{Binding RowOpacity}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" CornerRadius="4" Padding="12,8" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- High Contrast: no reduced opacity; Windows colours carry the meaning. -->
+                <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="BarFill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource Good}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static ui:BatteryLevel.Caution}">
+                    <Setter Property="Background" Value="{DynamicResource Caution}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="{x:Static ui:BatteryLevel.Critical}">
+                    <Setter Property="Background" Value="{DynamicResource Critical}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="DeviceRow" DataType="{x:Type ui:DeviceRowViewModel}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.RowSpan="2" Style="{StaticResource Glyph}" Text="{Binding Glyph}"
+                           VerticalAlignment="Top" Margin="0,2,12,0" Width="20" TextAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Glyph}" FontSize="12" Margin="8,0,4,0" VerticalAlignment="Center"
+                           Text="{x:Static ui:UiText.ChargingGlyph}" Visibility="{Binding ChargingVisibility}" />
+                <TextBlock Grid.Column="3" Text="{Binding PercentText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           MinWidth="36" TextAlignment="Right" />
+
+                <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="4" Margin="0,6,0,2" Visibility="{Binding BarVisibility}">
+                    <Border CornerRadius="2" Background="{DynamicResource Track}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding FillWidth}" />
+                            <ColumnDefinition Width="{Binding RestWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource BarFill}" />
+                    </Grid>
+                </Grid>
+                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2,0,0" FontSize="12"
+                           Foreground="{DynamicResource SubText}" Text="{Binding LastSeenText}" Visibility="{Binding LastSeenVisibility}" />
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.LayoutTransform>
+            <!-- Windows "Text size" (SPEC §4.3); the window grows with it. -->
+            <ScaleTransform x:Name="TextScale" />
+        </Grid.LayoutTransform>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="16,8,8,8">
+            <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
+                    AutomationProperties.Name="Refresh" ToolTip="Refresh" Click="OnRefreshClick">
+                <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="{x:Static ui:UiText.RefreshGlyph}" />
+            </Button>
+            <TextBlock Text="{x:Static ui:UiText.AppName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <Border Grid.Row="1" Height="1" Background="{DynamicResource Divider}" />
+
+        <TextBlock Grid.Row="2" Margin="16,16,16,20" Foreground="{DynamicResource SubText}"
+                   Text="{x:Static ui:UiText.EmptyText}" Visibility="{Binding EmptyVisibility}" />
+
+        <ListBox x:Name="List" Grid.Row="2" Margin="4,4,4,8" ItemsSource="{Binding Rows}"
+                 ItemTemplate="{StaticResource DeviceRow}" ItemContainerStyle="{StaticResource Row}"
+                 Background="Transparent" BorderThickness="0" Padding="0"
+                 AutomationProperties.Name="Devices"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 KeyboardNavigation.TabNavigation="Once" />
+    </Grid>
+</Window>

@@ -27,3 +27,50 @@ CM_Get_DevNode_Status
 // Device-interface arrival/removal (Phase 4: dongle hot-plug, SPEC §5.2)
 CM_Register_Notification
 CM_Unregister_Notification
+
+// Tray icon, context menu, single instance (Phase 5: SPEC §4.1, §4.4, §7.3)
+Shell_NotifyIcon
+Shell_NotifyIconGetRect
+NOTIFYICONDATAW
+NIN_SELECT
+NOTIFYICON_VERSION_4
+RegisterWindowMessage
+SetForegroundWindow
+AllowSetForegroundWindow
+ASFW_ANY
+CreatePopupMenu
+AppendMenu
+TrackPopupMenuEx
+DestroyMenu
+PostMessage
+GetSystemMetrics
+WM_APP
+WM_CONTEXTMENU
+WM_SETTINGCHANGE
+WM_DISPLAYCHANGE
+WM_DPICHANGED
+WM_NULL
+
+// Tray glyph rendering (Phase 5: SPEC §4.1)
+CreateIconIndirect
+CreateDIBSection
+CreateBitmap
+DeleteObject
+DestroyIcon
+GetSystemMetricsForDpi
+
+// Flyout placement and backdrop (Phase 5: SPEC §4.2, §4.3)
+SHAppBarMessage
+ABM_GETTASKBARPOS
+MonitorFromRect
+MonitorFromPoint
+GetMonitorInfo
+GetDpiForMonitor
+GetCursorPos
+SetWindowPos
+GetWindowLong
+SetWindowLong
+DwmSetWindowAttribute
+DWM_SYSTEMBACKDROP_TYPE
+DWM_WINDOW_CORNER_PREFERENCE
+TRACK_POPUP_MENU_FLAGS

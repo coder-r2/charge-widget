@@ -1,0 +1,13 @@
+data folder: C:\Users\Rishe\AppData\Local\Temp\ChargeWidget-probe   threshold: 20%
+[15:43:58.288] from cache:
+[15:43:58.778] (none)  ->  Epic M1 [Mouse] connected 92% (last seen 15:43:58)
+[15:43:58.907] (none)  ->  HyperX Cloud Stinger 2 Wireless [Headset] connected 90% (last seen 15:43:58)
+[15:44:58.753] HyperX Cloud Stinger 2 Wireless [Headset] connected 90% (last seen 15:43:58)  ->  HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 15:44:58)
+[15:55:58.401] HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 15:54:58)  ->  HyperX Cloud Stinger 2 Wireless [Headset] disconnected 89% (last seen 15:54:58)
+[15:56:49.350] HyperX Cloud Stinger 2 Wireless [Headset] disconnected 89% (last seen 15:54:58)  ->  HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 15:56:49)
+[15:57:38.409] HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 15:56:58)  ->  HyperX Cloud Stinger 2 Wireless [Headset] disconnected 89% (last seen 15:56:58)
+[15:57:40.616] HyperX Cloud Stinger 2 Wireless [Headset] disconnected 89% (last seen 15:56:58)  ->  HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 15:57:40)
+[15:57:51.836] HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 15:57:40)  ->  HyperX Cloud Stinger 2 Wireless [Headset] disconnected 89% (last seen 15:57:40)
+[15:58:40.986] HyperX Cloud Stinger 2 Wireless [Headset] disconnected 89% (last seen 15:57:40)  ->  HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 15:58:40)
+[16:04:02.612] HyperX Cloud Stinger 2 Wireless [Headset] connected 89% (last seen 16:03:02)  ->  HyperX Cloud Stinger 2 Wireless [Headset] connected 88% (last seen 16:04:02)
+[16:21:02.612] HyperX Cloud Stinger 2 Wireless [Headset] connected 88% (last seen 16:20:02)  ->  HyperX Cloud Stinger 2 Wireless [Headset] connected 87% (last seen 16:21:02)

@@ -1,6 +1,6 @@
 # Charge Widget — Implementation Plan
 
-> **Version:** 1.1 · 2026-12-15
+> **Version:** 1.2 · 2026-12-15
 > This document defines **how and in what order** the product in [`SPEC.md`](SPEC.md) is built.
 >
 > - It never redefines requirements. If a step here seems to conflict with SPEC.md, SPEC.md wins, and this plan is corrected.
@@ -55,7 +55,7 @@ Phase 0  Foundations
                   Phase 7  Hardening & release
 ```
 
-- **Order of work:** 0 → 1 → **3 → 2** → 4 → 5 → 6 → 7. Phase 3 was taken before Phase 2 at the owner's request; P2.1 is done inside Phase 3 (STATUS D-033).
+- **Order of work:** 0 → 1 → **3 → 2** → 4 → 5 → 6 → 7. Phase 3 was taken before Phase 2 at the owner's request; P2.1 is done inside Phase 3 (STATUS D-033). P6.2 (notification sink) is done inside Phase 5, where the tray icon that delivers it is built (STATUS D-051).
 - Phase 1 goes first because it carries the highest project risk.
 - Phases 2 and 3 have no dependency on Phase 1. They may start while Phase 1 waits on something (e.g. a long discharge test).
 

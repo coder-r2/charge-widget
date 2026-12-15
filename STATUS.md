@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-15 (Phase 4 in progress: provider built, hardware validation running)
+> **Last updated:** 2026-12-15 (Phase 4 closed; Phase 5 built, awaiting hands-on checks)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,9 +10,9 @@
 
 | | |
 |---|---|
-| **Current phase** | Phases 0–3 ✅ complete (Phase 1 with two deferred checks, D-031). **Phase 4 🔄** (HyperX provider): built and unit-tested, hardware state checks ✅, 1 h soak in progress. |
+| **Current phase** | Phases 0–4 ✅ complete (Phase 1 with two deferred checks, D-031; full 1 h soak deferred to P7.7, D-054). **Phase 5 🔄** (tray & flyout UI): built, 165 tests pass, owner's hands-on checks pending. |
 | **Next milestone** | M2 — Usable tray app (after Phases 4 and 5) |
-| **Next actions** | Finish the P4.6 soak (ends ~16:59) → close Phase 4 → Phase 5 (tray & flyout UI). Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
+| **Next actions** | Owner's hands-on checks of the real app (flyout, tooltip, menu, theme switch, state changes) → close Phase 5 (M2) → Phase 6. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
 | **Spec conformance** | ✅ Conforms to SPEC v1.8 and `docs/stinger2-protocol.md` v1.1. Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5; HyperX provider per §5.2. NF2 at risk (Q5). **130 unit tests pass.** |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
@@ -88,7 +88,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | P4.3 Unsolicited listener | ✅ | `01 <state>` pushes raise `DevicesChanged`; the re-read confirms. Hardware: on-push → live in 110 ms; off-push → greyed in 2 s (two 1 s timeouts). Frames `20`/`21`/`06`/`0B`/`07` arrived and were ignored. |
 | P4.4 Three-state mapping | ✅ | Absent → no reading; two unanswered battery queries → disconnected; reply → connected. `IsCharging` only from the charging reply (D-030). Non-I/O loop errors are provider failures. Hardware (engine level, `probe monitor`): off → greyed 89% at 15:55:58; on → live 15:56:49; dongle out → greyed 15:57:51; dongle in + headset link → live 15:58:41. Also tracked a 4 s link drop (15:57:36–40) correctly. |
 | P4.5 Parser tests | ✅ | `Stinger2ProtocolTests` (fixtures from `docs/captures/2026-12-09-state-test/` + 2026-12-15 frames) and `HyperXStinger2ProviderTests` (fake dongle + fake clock): **38 new tests, 130 total**, stable over 5 runs. 3 deliberate bugs injected (no retry, any frame treated as a push, reply matched without command byte), all caught. |
-| P4.6 1 h coexistence soak | 🔄 | Started 2026-12-15 15:43 with `probe monitor --seconds 4500 --verbose` (whole engine, 60 s polling) alongside NGENUITY. |
+| P4.6 1 h coexistence soak | ✅ (46 min, D-054) | 2026-12-15 15:43–16:29, `probe monitor` (whole engine, 60 s polling) alongside NGENUITY with audio playing; included the headset off/on and dongle out/in steps. **0 warnings or errors; only allow-listed requests** (59 × `02`, 50 × `03`). All 8 unanswered battery queries fall in the off, link-drop and pre-link moments. Owner: **no NGENUITY errors, no audio dropouts.** NGENUITY's "lost range/off/dead" message and the headset leaving its list on power-off/unplug are NGENUITY's own reactions. Evidence: `docs/captures/2026-12-15-hyperx-provider/`. |
 
 ### Phase 5 — Tray & flyout UI
 | Step | State | Notes / evidence |
@@ -132,6 +132,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | Headset charging cable | **Not available.** Needed to verify charging values (Q6) |
 | Python 3.13 / Node 24 | Installed, not used by the project |
 | Test hardware | **Epic M1** (BLE mouse, idles off) and **HyperX Cloud Stinger 2 Wireless** + dongle (`03F0:0D93`), NGENUITY 5.39.0.0. Bullets Z2 is no longer paired; no Classic BT device is available (D-032). |
+| Taskbar (dev machine) | **Customised and auto-hiding**: Windhawk "Windows 11 Taskbar Styler" mod with the WindowGlass theme; the taskbar shows only on hover. Screenshots of the tray area are therefore useless: UI checks are done by the owner by hand. Covers the auto-hide case of SPEC §4.2 / NF8 (P7.2). |
 | Clean test machine (no .NET) | Not arranged yet. Needed for P7.4 |
 
 ## 5. Acceptance Criteria Tracker (SPEC §9)
@@ -144,7 +145,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | 4 | Headset % matches NGENUITY ±5%, ⚡ when charging | ⬜ | |
 | 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | 🔄 | Engine level ✅ (2026-12-15, real scheduler + registry): off → greyed ~2 s after the push (~6.5 s after power-off); dongle out → greyed 7 ms after the I/O error. Flyout check pending (Phase 5). |
 | 6 | BT device off/on → greyed/live ≤ 5 s | 🔄 | Data level ✅: < 1 s both ways (event-driven). App-level check in Phase 5. |
-| 7 | 1 h alongside NGENUITY, no errors/dropouts | ⬜ | Early signal: 5-min state test with 5 s polling. Owner reported no NGENUITY errors; the only change was their own manual mute. Full 1 h soak is P4.6. |
+| 7 | 1 h alongside NGENUITY, no errors/dropouts | 🔄 | 46-min soak clean (P4.6, D-054): no errors in either app, no dropouts. The full 1 h run is repeated with the real app in P7.7. |
 | 8 | Alert fires once, re-arms after recharge | 🔄 | Unit tests ✅ (`AlertServiceTests`, `DeviceMonitorTests`). App-level check in Phase 6. |
 | 9 | Rename/hide immediate and persistent | 🔄 | Unit tests ✅ (`DeviceRegistryTests`, `StoreTests`). App-level check in Phase 6. |
 | 10 | Live light/dark switch | ⬜ | |
@@ -202,6 +203,15 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-043 | 2026-12-15 | The headset's default name is the dongle's **HID product string** ("HyperX Cloud Stinger 2 Wireless"), falling back to that constant. | Matches SPEC §4.2 "Windows friendly name" for a non-Bluetooth device. The user can shorten it by renaming. | Dev | §5.2 (v1.8) |
 | D-044 | 2026-12-15 | An unanswered battery query is **retried once** before the headset counts as off. When it is off, a read takes 2 s instead of 1 s. | The 2026-12-09 capture shows one lost battery reply in 35 polls while the headset was on. Without a retry, that would grey the headset for a whole poll interval. | Dev | protocol doc §3, §5 (v1.1) |
 | D-045 | 2026-12-15 | `HidConnection` stays on an **unbuffered `FileStream`** and now also offers a wait-forever read. `RandomAccess` was tried and rejected. | The provider keeps a read pending while it writes requests. `RandomAccess`'s public API throws `NotSupportedException` for unseekable handles such as HID. The unbuffered FileStream was verified on the dongle with a read pending during writes. | Dev | — |
+| D-046 | 2026-12-15 | **Tray: direct `Shell_NotifyIconW`** (`NOTIFYICON_VERSION_4`) on a hidden top-level window, **native popup context menu**, and a tray glyph **drawn at runtime** from Segoe Fluent Icons (battery), white or black to match the taskbar's mode. H.NotifyIcon not used. | No dependency (SPEC §6.3). A top-level window (not message-only) receives `TaskbarCreated`. The native menu brings keyboard and screen-reader support for free. A runtime glyph needs no image assets and stays sharp at any DPI. | Dev | §4.1, §4.4, §6.3 (v1.9) |
+| D-047 | 2026-12-15 | **Q3 resolved: the battery bar's normal colour is a fixed green**, not the system accent. Windows 11 Fluent values: green/amber/red per light or dark mode; Windows' highlight colour in High Contrast. | A traffic light reads instantly. An accent colour can itself be red or orange and would clash with the warning colours. | Dev | §4.2 (v1.9) |
+| D-048 | 2026-12-15 | Flyout **centred on the tray icon, 12 px (DPI-scaled) from the taskbar, clamped 12 px inside the icon's monitor**; cursor position if the icon rect is unknown. Positioned in physical pixels with `SetWindowPos` and re-placed on DPI or size changes. Height capped to the screen; the list scrolls. | Matches the native flyouts' spacing and keeps the flyout next to the icon that opened it, on any edge and monitor. | Dev | §4.2 (v1.9) |
+| D-049 | 2026-12-15 | Tooltip: disconnected devices are listed with **" (off)"**. Names over 28 chars are shortened. Lines that don't fit 127 chars are **dropped whole** and a final "…" line marks the cut. | "Lists all visible devices" (SPEC §4.1) includes greyed ones, and they must not look live. Cutting whole lines never leaves a half-written percentage. | Dev | §4.1 (v1.9) |
+| D-050 | 2026-12-15 | **A launch without `--background` opens the flyout** once the app is up; `--background` starts tray-only. | Starting the exe by hand visibly does something; autostart stays silent. | Dev | §7.3 (v1.9) |
+| D-051 | 2026-12-15 | **P6.2 (notification sink) done in Phase 5**: `TrayIcon` is the `INotificationSink` (balloon, `NIIF_WARNING | NIIF_RESPECT_QUIET_TIME`). | The tray icon owns the balloon. Without a real sink, the alert service would mark alerts as delivered while showing nothing, and that state persists in the cache. | Dev | — (PLAN v1.2) |
+| D-052 | 2026-12-15 | Flyout look: **Acrylic** (`DWMSBT_TRANSIENTWINDOW`) on Windows 11 22H2+, solid Fluent flyout colour otherwise. High Contrast uses Windows' colours, no backdrop and full opacity for disconnected rows. Windows **text size** (`UISettings.TextScaleFactor`) scales the whole flyout. The flyout is a new window per opening and is closed (not hidden) on dismissal. | Acrylic is what Windows' own flyouts use. Scaling the whole layout keeps proportions at 225% text. Closing releases the UI's memory (NF2). | Dev | §4.3 (v1.9) |
+| D-053 | 2026-12-15 | **Owner reconfirmed the form factor:** no app window or taskbar button; a **static** notification-area icon, a tooltip on hover, and the popup list on click. Live % numbers drawn in the icon(s) were offered and declined. | Owner's answer when asked whether "a taskbar indicator" meant something other than the current plan. Reaffirms D-001 and D-005. | User | §4 intro (v1.9) |
+| D-054 | 2026-12-15 | **P4.6 accepted on a 46-min soak** (owner stopped it at 16:30 to close the laptop); Phase 4 closed. The full **1 h** coexistence run (acceptance 7) is **deferred to P7.7**, with the real app. | 46 min covered every state transition plus steady audio with NGENUITY open, with zero errors. Another hour adds little before the app ships, and P7.7 repeats it anyway. | User/Dev | — |
 
 ## 7. Open Questions
 
@@ -209,7 +219,7 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 |---|---|---|
 | Q1 | ~~Stinger 2 battery protocol: report IDs, layout, unsolicited reports?~~ **Resolved:** `docs/stinger2-protocol.md` | P1.1–P1.8 ✅ |
 | Q2 | ~~Which BT connection-state property is reliable for both LE and Classic?~~ **Resolved by D-034** for LE; Classic still unverified on hardware (D-032). | P3.4 ✅ |
-| Q3 | Battery bar colour: fixed green or system accent? | P5.7 |
+| Q3 | ~~Battery bar colour: fixed green or system accent?~~ **Resolved by D-047:** fixed green. | P5.7 ✅ |
 | Q4 | Publish settings (compression / ReadyToRun) trade-off | P7.3 |
 | Q5 | **NF2 vs NF5 conflict.** The compressed single-file build (64.9 MB) uses ~62 MB private WS even when empty, over the ≤ 60 MB target, because assemblies are decompressed into private memory. Uncompressed builds use ~8 MB but the exe is ~150 MB. Options: (a) keep compression and relax NF2; (b) drop compression and relax the NF5 size estimate; (c) find a middle path (e.g. working-set trimming), re-measured with the real UI. **Owner decision needed.** | P7.3 |
 | Q6 | Charging reply values `1` (charging) / `2` (full) and byte-7 behaviour while charging are **unverified** (no cable during the test). Until verified, ⚡ shows only for value `1` (D-030). | Re-run charging steps of the state test when a cable is available. Required before M4 (acceptance 4). |
@@ -228,3 +238,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-11 | **Phase 2 complete.** SPEC.md v1.6: alert, failure, listing and cache-saving details made precise (D-037 to D-040). New diagnostic `probe monitor` runs the whole engine without UI. |
 | 2026-12-15 | **Conformance audit (docs ↔ code).** Code: `BluetoothNodeReader` now also reads LE service nodes (`BTHLEDEVICE`), which SPEC §5.1 groups by MAC but the reader never listed; new merge test (device node's battery wins), **92 tests**. Removed the unused `HidConnection.GetInputReport` (HID GET_REPORT): not an allow-listed request (SPEC §5.2, protocol doc §2–3). Probe help text no longer mentions AEP "endpoints". SPEC.md v1.7: §2 headset HID row states the discovered control channel (D-028 outcome); §5.1 lists the enumerated node kinds, device-node-first battery order and the name fallback (D-042); §7.1 "timestamp" → "last-seen time". PLAN.md v1.1: P3.1, P3.2, P3.5 aligned with the Phase 3 outcome (D-035). |
 | 2026-12-15 | **Phase 4 started.** HyperX provider, hot-plug notifier, probe `hyperx --watch`, and `probe monitor` now runs both providers. SPEC.md v1.8: §5.2 display name (D-043). `docs/stinger2-protocol.md` v1.1: lost-reply retry and refined state table (D-044). D-045 logged. |
+| 2026-12-15 | **Phase 4 closed** (D-054). **Phase 5 built**: tray icon, flyout, theme, accessibility, menu; P6.2 pulled in (D-051). SPEC.md v1.9 (D-046 to D-050, D-052, D-053), PLAN.md v1.2. Q3 resolved (D-047). |
