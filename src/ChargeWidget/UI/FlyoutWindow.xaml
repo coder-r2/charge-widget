@@ -162,6 +162,7 @@
         <ListBox x:Name="List" Grid.Row="2" Margin="4,4,4,8" ItemsSource="{Binding Rows}"
                  ItemTemplate="{StaticResource DeviceRow}" ItemContainerStyle="{StaticResource Row}"
                  Background="Transparent" BorderThickness="0" Padding="0"
+                 FocusVisualStyle="{x:Null}"
                  AutomationProperties.Name="Devices"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"

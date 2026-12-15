@@ -10,9 +10,9 @@
 
 | | |
 |---|---|
-| **Current phase** | Phases 0–4 ✅ complete (Phase 1 with two deferred checks, D-031; full 1 h soak deferred to P7.7, D-054). **Phase 5 🔄** (tray & flyout UI): built, 165 tests pass, owner's hands-on checks pending. |
+| **Current phase** | Phases 0–4 ✅ complete (Phase 1 with two deferred checks, D-031; full 1 h soak deferred to P7.7, D-054). **Phase 5 🔄** (tray & flyout UI): built, 165 tests pass, owner's checks passed (2 fixes applied). Open: re-check of the focus fix, acceptance 5/6 in the flyout, Narrator. |
 | **Next milestone** | M2 — Usable tray app (after Phases 4 and 5) |
-| **Next actions** | Owner's hands-on checks of the real app (flyout, tooltip, menu, theme switch, state changes) → close Phase 5 (M2) → Phase 6. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
+| **Next actions** | Re-check the flyout (no dotted box), headset/mouse off → row greys in the flyout (acceptance 5, 6) → close Phase 5 (M2) → Phase 6. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
 | **Spec conformance** | ✅ Conforms to SPEC v1.8 and `docs/stinger2-protocol.md` v1.1. Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5; HyperX provider per §5.2. NF2 at risk (Q5). **130 unit tests pass.** |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
@@ -93,21 +93,21 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 5 — Tray & flyout UI
 | Step | State | Notes / evidence |
 |---|---|---|
-| P5.1 Bootstrap + single instance | ⬜ | |
-| P5.2 Tray icon + tooltip | ⬜ | |
-| P5.3 Flyout window + positioning | ⬜ | |
-| P5.4 Device row | ⬜ | |
-| P5.5 List behaviour | ⬜ | |
-| P5.6 Dismissal | ⬜ | |
-| P5.7 Theming | ⬜ | |
-| P5.8 Accessibility | ⬜ | |
-| P5.9 Context menu | ⬜ | |
+| P5.1 Bootstrap + single instance | ✅ | `App.xaml.cs`, `Platform/SingleInstance.cs` (named mutex + event; second launch opens the running flyout), `--background`/`--verbose` (D-050), `app.manifest` (PerMonitorV2, asInvoker). Owner 2026-12-15: launch opens the flyout. |
+| P5.2 Tray icon + tooltip | ✅ | `Platform/Tray/TrayIcon.cs`, `TrayGlyph.cs` (D-046), tooltip `UiText.Tooltip` (D-049, unit-tested). Owner: icon and tooltip with both devices OK on the Windhawk-styled taskbar. `TaskbarCreated` re-add is checked in P7.2. |
+| P5.3 Flyout window + positioning | ✅ | `UI/FlyoutWindow.xaml(.cs)`, `FlyoutPlacement` (D-048, 8 tests), `Platform/Screen.cs`. Owner: placed correctly above the auto-hide taskbar. Fixed after the owner's check: DWM drew a ✕ caption button under ⟳ (window kept `WS_SYSMENU`) → system-menu styles removed. Other edges/monitors in P7.2. |
+| P5.4 Device row | ✅ | Glyph, name, %/—, bar (D-047), ⚡, greyed + "last seen". `FlyoutViewModelTests`, `UiTextTests`. Owner: Epic M1 92% and headset ~87% shown with green bars. |
+| P5.5 List behaviour | ✅ | Registry order, empty state, ⟳, cached values then refresh on open, rows updated in place (tests). |
+| P5.6 Dismissal | ✅ | Deactivate, Esc, second tray click (400 ms re-open guard). Window closed, not hidden (D-052). Owner: all three work. |
+| P5.7 Theming | ✅ | `ThemeWatcher` (UISettings), `ThemePalette`, Acrylic (D-052), Q3 → green (D-047). Owner: live light ↔ dark switch works. High Contrast and text size are checked in P7.2/P7.7. |
+| P5.8 Accessibility | 🔄 | Row names per NF9 (unit-tested), keyboard: Tab to ⟳/rows, arrows, Esc. Fixed after the owner's check: WPF's dotted focus box around the list on open → list never shows one and nothing is focused on open; rows/⟳ use the rounded ring. Pending: owner re-check of the focus fix, Narrator pass. |
+| P5.9 Context menu | ✅ | `Platform/Tray/TrayMenu.cs`: Refresh now, Settings… (greyed), Start with Windows (greyed), Exit (D-046). Owner: OK. |
 
 ### Phase 6 — Settings, alerts & startup
 | Step | State | Notes / evidence |
 |---|---|---|
 | P6.1 Settings window | ⬜ | |
-| P6.2 Notification sink | ⬜ | |
+| P6.2 Notification sink | 🔄 | Done in Phase 5 (D-051): `TrayIcon.Show` balloon with the SPEC §4.6 text. A real low-battery alert is checked in Phase 6. |
 | P6.3 StartupManager | ⬜ | |
 | P6.4 Context menu wiring | ⬜ | |
 
@@ -148,7 +148,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | 7 | 1 h alongside NGENUITY, no errors/dropouts | 🔄 | 46-min soak clean (P4.6, D-054): no errors in either app, no dropouts. The full 1 h run is repeated with the real app in P7.7. |
 | 8 | Alert fires once, re-arms after recharge | 🔄 | Unit tests ✅ (`AlertServiceTests`, `DeviceMonitorTests`). App-level check in Phase 6. |
 | 9 | Rename/hide immediate and persistent | 🔄 | Unit tests ✅ (`DeviceRegistryTests`, `StoreTests`). App-level check in Phase 6. |
-| 10 | Live light/dark switch | ⬜ | |
+| 10 | Live light/dark switch | ✅ | Owner 2026-12-15: the open flyout switched light ↔ dark without restart. |
 | 11 | Start with Windows survives exe move | ⬜ | |
 | 12 | NF1–NF8 met | ⬜ | |
 

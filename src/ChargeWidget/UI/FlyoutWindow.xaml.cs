@@ -18,6 +18,9 @@ namespace ChargeWidget.UI;
 public partial class FlyoutWindow : Window
 {
     private const int WsExToolWindow = 0x00000080; // not in Alt+Tab / taskbar
+    private const int WsSysMenu = 0x00080000;
+    private const int WsMinimizeBox = 0x00020000;
+    private const int WsMaximizeBox = 0x00010000;
 
     private readonly Action _refresh;
     private readonly Func<PixelRect> _anchor;
@@ -33,11 +36,8 @@ public partial class FlyoutWindow : Window
         InitializeComponent();
 
         SourceInitialized += (_, _) => OnSourceInitialized();
-        Loaded += (_, _) =>
-        {
-            Reposition();
-            List.Focus(); // arrow keys work at once; the focus ring appears only when the keyboard is used
-        };
+        // Nothing is focused on open, so no focus ring appears for mouse users; Tab reaches ⟳ and the rows (NF9).
+        Loaded += (_, _) => Reposition();
         SizeChanged += (_, _) => Reposition();
         DpiChanged += (_, _) => Reposition();
         Deactivated += (_, _) => CloseOnce();
@@ -54,6 +54,11 @@ public partial class FlyoutWindow : Window
     {
         int ex = PInvoke.GetWindowLong(Hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
         PInvoke.SetWindowLong(Hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, ex | WsExToolWindow);
+
+        // The glass frame covers the whole window, so DWM would draw the caption buttons (✕) over our content.
+        // Without a system menu there are none; the caption style itself stays for the rounded corners and shadow.
+        int style = PInvoke.GetWindowLong(Hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+        PInvoke.SetWindowLong(Hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE, style & ~(WsSysMenu | WsMinimizeBox | WsMaximizeBox));
         ApplyTheme();
     }
 
