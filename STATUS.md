@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-15 (Phase 4 closed; Phase 5 built, awaiting hands-on checks)
+> **Last updated:** 2026-12-15 (Phase 5 closed, M2 reached)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,10 +10,10 @@
 
 | | |
 |---|---|
-| **Current phase** | Phases 0–4 ✅ complete (Phase 1 with two deferred checks, D-031; full 1 h soak deferred to P7.7, D-054). **Phase 5 🔄** (tray & flyout UI): built, 165 tests pass, owner's checks passed (2 fixes applied). Open: re-check of the focus fix, acceptance 5/6 in the flyout, Narrator. |
-| **Next milestone** | M2 — Usable tray app (after Phases 4 and 5) |
-| **Next actions** | Re-check the flyout (no dotted box), headset/mouse off → row greys in the flyout (acceptance 5, 6) → close Phase 5 (M2) → Phase 6. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
-| **Spec conformance** | ✅ Conforms to SPEC v1.8 and `docs/stinger2-protocol.md` v1.1. Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5; HyperX provider per §5.2. NF2 at risk (Q5). **130 unit tests pass.** |
+| **Current phase** | **Phases 0–5 ✅ complete** (M2 reached). Deferred: two Phase 1 checks (D-031), full 1 h soak to P7.7 (D-054). **Phase 6** (Settings window, alerts, Start with Windows) is next. |
+| **Next milestone** | M3 — Feature complete (after Phase 6) |
+| **Next actions** | Phase 6: P6.1 Settings window → P6.3 StartupManager → P6.4 menu wiring → owner checks (acceptance 9, 11). P6.2 alert check when a device drops below the threshold. Ongoing: P1.6 NGENUITY points, Q6 charging cable. |
+| **Spec conformance** | ✅ Conforms to SPEC v1.9 and `docs/stinger2-protocol.md` v1.1. Core engine, both providers and the tray/flyout UI per §4.1–§4.4, §4.6, §5, §6.2, §7. NF2 at risk (Q5). **165 unit tests pass.** |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | M0 — Headset readable | ✅ Reached (2 deferred checks) | 2026-12-09 | `probe hyperx` reads % (matched NGENUITY), not-charging, connected/off/absent. Deferred: charging=1/2 values (Q6), P1.6 range points (D-031). |
 | M1 — Bluetooth readable | ✅ Reached | 2026-12-09 | `probe bt`: Epic M1 · Mouse · 93% (matches Settings). Connect and disconnect detected in < 1 s. 37 unit tests pass. |
-| M2 — Usable tray app | ⬜ Not started | | |
+| M2 — Usable tray app | ✅ Reached (2 deferred checks) | 2026-12-15 | Real app: flyout, tooltip, menu, dismissal, live theme switch (10), headset/mouse rows grey and recover (5, 6), Epic M1 % as in Settings (2), headset 88% = NGENUITY 88% (4, %). Deferred: ⚡ while charging (Q6, needs a cable), Classic multi-node device on hardware (3, D-032). |
 | M3 — Feature complete | ⬜ Not started | | |
 | M4 — v1.0 release | ⬜ Not started | | |
 
@@ -100,7 +100,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | P5.5 List behaviour | ✅ | Registry order, empty state, ⟳, cached values then refresh on open, rows updated in place (tests). |
 | P5.6 Dismissal | ✅ | Deactivate, Esc, second tray click (400 ms re-open guard). Window closed, not hidden (D-052). Owner: all three work. |
 | P5.7 Theming | ✅ | `ThemeWatcher` (UISettings), `ThemePalette`, Acrylic (D-052), Q3 → green (D-047). Owner: live light ↔ dark switch works. High Contrast and text size are checked in P7.2/P7.7. |
-| P5.8 Accessibility | 🔄 | Row names per NF9 (unit-tested), keyboard: Tab to ⟳/rows, arrows, Esc. Fixed after the owner's check: WPF's dotted focus box around the list on open → list never shows one and nothing is focused on open; rows/⟳ use the rounded ring. Pending: owner re-check of the focus fix, Narrator pass. |
+| P5.8 Accessibility | ✅ | Row names per NF9 (unit-tested), keyboard: Tab to ⟳/rows, arrows, Esc. Fixed after the owner's check: WPF's dotted focus box on open → none; rows/⟳ use the rounded ring. Owner confirmed the fix. Manual Narrator pass waived (D-055). |
 | P5.9 Context menu | ✅ | `Platform/Tray/TrayMenu.cs`: Refresh now, Settings… (greyed), Start with Windows (greyed), Exit (D-046). Owner: OK. |
 
 ### Phase 6 — Settings, alerts & startup
@@ -140,11 +140,11 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 | # | Criterion (short) | State | Evidence |
 |---|---|---|---|
 | 1 | Clean-machine launch, no prompts/elevation | ⬜ | |
-| 2 | BT % matches Settings | 🔄 | Data level ✅: probe 93% = Settings 93% (Epic M1). App-level check in Phase 5. |
+| 2 | BT % matches Settings | ✅ | Probe 93% = Settings 93% (Epic M1, 2026-12-09); the flyout shows the provider's value (92% on 2026-12-15). |
 | 3 | Multi-node Classic device is one row | 🔄 | Unit test ✅ (recorded Bullets Z2 ids). Hardware check whenever a Classic device is next paired (D-032). |
-| 4 | Headset % matches NGENUITY ±5%, ⚡ when charging | ⬜ | |
-| 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | 🔄 | Engine level ✅ (2026-12-15, real scheduler + registry): off → greyed ~2 s after the push (~6.5 s after power-off); dongle out → greyed 7 ms after the I/O error. Flyout check pending (Phase 5). |
-| 6 | BT device off/on → greyed/live ≤ 5 s | 🔄 | Data level ✅: < 1 s both ways (event-driven). App-level check in Phase 5. |
+| 4 | Headset % matches NGENUITY ±5%, ⚡ when charging | 🔄 | % ✅: 36% = 36% (probe), 88% = 88% (engine). ⚡ pending a charging cable (Q6). |
+| 5 | Headset off → greyed ≤ 60 s; dongle out → ≤ 5 s | ✅ | Engine: off → greyed ~2 s after the push (~6.5 s after power-off); dongle out → greyed 7 ms after the I/O error. Flyout: owner saw the row grey correctly (2026-12-15). |
+| 6 | BT device off/on → greyed/live ≤ 5 s | ✅ | Data level < 1 s both ways (event-driven). Flyout: owner saw the mouse row grey and return (2026-12-15). |
 | 7 | 1 h alongside NGENUITY, no errors/dropouts | 🔄 | 46-min soak clean (P4.6, D-054): no errors in either app, no dropouts. The full 1 h run is repeated with the real app in P7.7. |
 | 8 | Alert fires once, re-arms after recharge | 🔄 | Unit tests ✅ (`AlertServiceTests`, `DeviceMonitorTests`). App-level check in Phase 6. |
 | 9 | Rename/hide immediate and persistent | 🔄 | Unit tests ✅ (`DeviceRegistryTests`, `StoreTests`). App-level check in Phase 6. |
@@ -212,6 +212,7 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-052 | 2026-12-15 | Flyout look: **Acrylic** (`DWMSBT_TRANSIENTWINDOW`) on Windows 11 22H2+, solid Fluent flyout colour otherwise. High Contrast uses Windows' colours, no backdrop and full opacity for disconnected rows. Windows **text size** (`UISettings.TextScaleFactor`) scales the whole flyout. The flyout is a new window per opening and is closed (not hidden) on dismissal. | Acrylic is what Windows' own flyouts use. Scaling the whole layout keeps proportions at 225% text. Closing releases the UI's memory (NF2). | Dev | §4.3 (v1.9) |
 | D-053 | 2026-12-15 | **Owner reconfirmed the form factor:** no app window or taskbar button; a **static** notification-area icon, a tooltip on hover, and the popup list on click. Live % numbers drawn in the icon(s) were offered and declined. | Owner's answer when asked whether "a taskbar indicator" meant something other than the current plan. Reaffirms D-001 and D-005. | User | §4 intro (v1.9) |
 | D-054 | 2026-12-15 | **P4.6 accepted on a 46-min soak** (owner stopped it at 16:30 to close the laptop); Phase 4 closed. The full **1 h** coexistence run (acceptance 7) is **deferred to P7.7**, with the real app. | 46 min covered every state transition plus steady audio with NGENUITY open, with zero errors. Another hour adds little before the app ships, and P7.7 repeats it anyway. | User/Dev | — |
+| D-055 | 2026-12-15 | **The manual Narrator pass is waived.** NF9's screen-reader names stay implemented and unit-tested (`UiTextTests.AutomationNames`); keyboard navigation was checked by the owner. | The owner doesn't use a screen reader and doesn't need the manual check. | User | — (NF9 unchanged) |
 
 ## 7. Open Questions
 
@@ -239,3 +240,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-15 | **Conformance audit (docs ↔ code).** Code: `BluetoothNodeReader` now also reads LE service nodes (`BTHLEDEVICE`), which SPEC §5.1 groups by MAC but the reader never listed; new merge test (device node's battery wins), **92 tests**. Removed the unused `HidConnection.GetInputReport` (HID GET_REPORT): not an allow-listed request (SPEC §5.2, protocol doc §2–3). Probe help text no longer mentions AEP "endpoints". SPEC.md v1.7: §2 headset HID row states the discovered control channel (D-028 outcome); §5.1 lists the enumerated node kinds, device-node-first battery order and the name fallback (D-042); §7.1 "timestamp" → "last-seen time". PLAN.md v1.1: P3.1, P3.2, P3.5 aligned with the Phase 3 outcome (D-035). |
 | 2026-12-15 | **Phase 4 started.** HyperX provider, hot-plug notifier, probe `hyperx --watch`, and `probe monitor` now runs both providers. SPEC.md v1.8: §5.2 display name (D-043). `docs/stinger2-protocol.md` v1.1: lost-reply retry and refined state table (D-044). D-045 logged. |
 | 2026-12-15 | **Phase 4 closed** (D-054). **Phase 5 built**: tray icon, flyout, theme, accessibility, menu; P6.2 pulled in (D-051). SPEC.md v1.9 (D-046 to D-050, D-052, D-053), PLAN.md v1.2. Q3 resolved (D-047). |
+| 2026-12-15 | **Phase 5 closed, M2 reached** (2 deferred checks: ⚡ needs a cable (Q6), Classic device on hardware (D-032)). Owner checks passed after 2 fixes (caption button, focus box). Acceptance 2, 5, 6, 10 ✅. Narrator pass waived (D-055). |
