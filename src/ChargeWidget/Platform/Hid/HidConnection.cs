@@ -71,14 +71,6 @@ internal sealed class HidConnection : IDisposable
         }
     }
 
-    /// <summary>Synchronous GET_REPORT(Input) for <paramref name="reportId"/>. Returns null if the device refuses.</summary>
-    public byte[]? GetInputReport(byte reportId)
-    {
-        var buffer = new byte[Info.InputReportLength];
-        buffer[0] = reportId;
-        return PInvoke.HidD_GetInputReport(_handle, buffer) ? buffer : null;
-    }
-
     public void Dispose()
     {
         _stream.Dispose();

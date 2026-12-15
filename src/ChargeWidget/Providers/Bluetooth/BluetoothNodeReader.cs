@@ -9,7 +9,9 @@ namespace ChargeWidget.Providers.Bluetooth;
 /// </summary>
 internal static class BluetoothNodeReader
 {
-    private static readonly string[] Enumerators = ["BTHLE", "BTHENUM"];
+    // Device nodes come first, so a device node's battery wins over a service node's ("first non-null", SPEC §5.1).
+    // BTHLEDEVICE = LE service child nodes.
+    private static readonly string[] Enumerators = ["BTHLE", "BTHENUM", "BTHLEDEVICE"];
 
     public static IReadOnlyList<BluetoothNode> ReadAll()
     {

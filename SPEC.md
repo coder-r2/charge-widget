@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.6 · 2026-12-11
+> **Version:** 1.7 · 2026-12-15
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -27,7 +27,7 @@ A **minimal, low-resource Windows 11 tray utility** that shows, in one place, th
 | BT test device | **Epic M1** (Bluetooth LE mouse, battery reported: 93%). It drops its link when idle, which exercises the disconnected state. |
 | BT (historical) | **Bullets Z2** (Classic BT, Hands-Free profile, 90%) was paired at project start and has since been removed. Its recorded instance IDs remain the reference for Classic-device handling. |
 | Dongle headset | **HyperX Cloud Stinger 2 Wireless**, USB `VID_03F0 & PID_0D93` (HP-era HyperX) |
-| Headset HID interface | `MI_03` with collections `COL01` (consumer control) and `COL02`–`COL04` (**vendor-defined**, where battery data most likely lives) |
+| Headset HID interface | `MI_03` with collections `COL01` (consumer control) and `COL02`–`COL04` (vendor-defined). **`COL03`** (usage page `0xFF90`) is the control channel that carries battery and charging; full layout in `docs/stinger2-protocol.md` §1. |
 | NGENUITY | Installed, Store package `33C30B79.HyperXNGenuity` v5.39.0.0 |
 
 The app targets **Windows 11 x64 only**. Windows 10 and ARM64 are not goals; they shouldn't be broken on purpose, but they won't be tested.
@@ -150,7 +150,7 @@ Changes apply immediately. There is no Save button.
 | Bullets Z2 (Classic) | `BTHENUM\{0000111E-...}_..._1320B1674267_...` (the **Hands-Free AG service child node**, not the parent device) |
 
 **Requirements:**
-- **All Bluetooth data comes from device-node properties read with CfgMgr32** (`CM_Get_Device_ID_List`, `CM_Get_DevNode_Property`, `CM_Get_DevNode_Status`), not by shelling out to PowerShell. A full read takes milliseconds.
+- **All Bluetooth data comes from device-node properties read with CfgMgr32** (`CM_Get_Device_ID_List`, `CM_Get_DevNode_Property`, `CM_Get_DevNode_Status`), not by shelling out to PowerShell. The nodes read are the present `BTHLE\…`, `BTHENUM\…` and `BTHLEDEVICE\…` (LE service) nodes. A full read takes milliseconds.
 - Bluetooth association-endpoint queries (`Windows.Devices.Enumeration` with the `AssociationEndpoint` kind) **must not be used**. They take 30–60 s per call because they trigger radio discovery.
 - **Paired devices** = the present per-device nodes `BTHLE\DEV_<mac>\…` and `BTHENUM\DEV_<mac>\…`. Windows removes these nodes when a device is unpaired.
 - **Group by Bluetooth MAC address,** parsed from the instance ID:
@@ -158,8 +158,8 @@ Changes apply immediately. There is no Save button.
   - Classic service nodes: the 12-hex token ending the instance segment before `_C<8 hex>`;
   - LE service nodes: the trailing 12-hex token.
 
-  All nodes for one physical device collapse into **one row**. MACs without a device node are ignored. If several nodes report a battery, use the first non-null.
-- **Friendly name:** take it from the device node (`DEVPKEY_Device_FriendlyName`), not the service node, which may be named e.g. "Bullets Z2 Hands-Free AG". Fall back to the MAC.
+  All nodes for one physical device collapse into **one row**. MACs without a device node are ignored. If several nodes report a battery, use the first non-null, with the device node first.
+- **Friendly name:** take it from the device node (`DEVPKEY_Device_FriendlyName`), not the service node, which may be named e.g. "Bullets Z2 Hands-Free AG". Fall back to the device node's `DEVPKEY_Device_DeviceDesc`, then to the MAC.
 - **Connection state:** the device node's `CM_Get_DevNode_Status` flag **`DN_DEVICE_DISCONNECTED`**. Set means disconnected. Verified on hardware: it flips within 1 s in both directions.
 - Battery is taken only from **connected** devices. A disconnected device shows its last known value (§4.2).
 - **Device category (for the icon):** `DEVPKEY_DeviceContainer_Category` on the device node (e.g. `Input.Mouse`). Fall back to `DEVPKEY_Bluetooth_ClassOfDevice` (Classic), then to "generic".
@@ -282,7 +282,7 @@ Location: **`%APPDATA%\ChargeWidget\`**. The exe stays portable, and settings su
   }
 }
 ```
-`cache.json` holds the last known reading per device id (percent, charging, timestamp, name, kind) and the alert "armed" flag.
+`cache.json` holds the last known reading per device id (percent, charging, last-seen time, name, kind) and the alert "armed" flag.
 
 - Writes are atomic (write temp file, then replace).
 - Settings are saved on every change. The cache is saved ~2 s after a device's state changes, on exit, and otherwise at most every 10 min (to keep "last seen" fresh without constant disk writes).

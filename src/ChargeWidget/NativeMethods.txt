@@ -10,7 +10,6 @@ HidD_GetPreparsedData
 HidD_FreePreparsedData
 HidD_GetProductString
 HidD_GetManufacturerString
-HidD_GetInputReport
 HidP_GetCaps
 HidP_GetValueCaps
 HidP_GetButtonCaps

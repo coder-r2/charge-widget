@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-11 (Phase 2 complete)
+> **Last updated:** 2026-12-15 (docs/code conformance audit)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,10 +10,10 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phases 0–3 ✅ complete.** Phase 4 (HyperX provider) is next. |
+| **Current phase** | **Phases 0–3 ✅ complete** (Phase 1 with two deferred checks, D-031). Phase 4 (HyperX provider) is next. |
 | **Next milestone** | M2 — Usable tray app (after Phases 4 and 5) |
 | **Next actions** | P4.1 read implementation → P4.2 dongle hot-plug → P4.3 push listener → P4.4 three states → P4.5 parser tests → P4.6 soak. Ongoing: P1.6 NGENUITY comparison points, Q6 charging cable. |
-| **Spec conformance** | ✅ Conforms to SPEC v1.6. Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5. NF2 at risk (Q5). |
+| **Spec conformance** | ✅ Conforms to SPEC v1.7 (audited 2026-12-15, see change log). Core engine per §4.2, §4.5, §4.6, §6.2, §7.1, §7.4, §7.5. NF2 at risk (Q5). 92 unit tests pass. |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
@@ -72,7 +72,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 3 — Bluetooth provider
 | Step | State | Notes / evidence |
 |---|---|---|
-| P3.1 CfgMgr32 enumeration + battery | ✅ | `Platform/Devices/DevNode.cs`, `BluetoothNodeReader`. All BT nodes read in **9 ms**. Epic M1 battery 93% from `BTHLE\DEV_…` node. |
+| P3.1 CfgMgr32 enumeration + battery | ✅ | `Platform/Devices/DevNode.cs`, `BluetoothNodeReader`. All BT nodes read in **9 ms**. Epic M1 battery 93% from `BTHLE\DEV_…` node. 2026-12-15: LE service nodes (`BTHLEDEVICE`) now enumerated too, per SPEC §5.1. Epic M1 = 1 device + 7 service nodes, read in 35–40 ms (cold process), still one row with the device node's battery. |
 | P3.2 MAC parsing + tests | ✅ | `BluetoothAddress` + `BluetoothAddressTests` (real Epic M1 and Bullets Z2 ids). The Classic id shape was corrected: the MAC ends the *instance* segment. |
 | P3.3 Group by MAC | ✅ | `BluetoothProvider.Merge` + `BluetoothProviderMergeTests`. Bullets Z2's device + Hands-Free service nodes → **one row** with 90% (acceptance 3, unit level). |
 | P3.4 Connection state | ✅ | **`DN_DEVICE_DISCONNECTED`** via `CM_Get_DevNode_Status` (D-034). Rejected: AEP `IsConnected` (30–60 s queries), flag `{83DA6326…} 15` (lags 7–13 s, missed a 3 s sleep). |
@@ -198,6 +198,7 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-039 | 2026-12-11 | A device is listed (flyout **and** Settings) only once it has reported a battery **to this app**. Forgetting a device keeps its name/visibility choices. | Makes "ever seen" precise. Consequence: on the very first run, a sleeping mouse appears only after it wakes. | Dev | §4.5, §5.1 (updated, v1.6) |
 | D-040 | 2026-12-11 | Cache is written ~2 s after a change, on exit, and at most every 10 min otherwise. | Avoids a disk write every poll just to update "last seen" | Dev | §7.1 (updated, v1.6) |
 | D-041 | 2026-12-11 | Test-only dependency **Microsoft.Extensions.TimeProvider.Testing 11.1.0** (fake clock). Not shipped. | Tests 60 s polls and 5 s timeouts in milliseconds | Dev | — |
+| D-042 | 2026-12-15 | Bluetooth display name falls back **FriendlyName → DeviceDesc → MAC**, all read from the device node. | Already the Phase 3 behaviour but missing from the spec (found in the conformance audit). DeviceDesc is a better fallback than a bare MAC and still comes from the device node, not a service node. | Dev | §5.1 (v1.7) |
 
 ## 7. Open Questions
 
@@ -222,3 +223,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-09 | Phase 3 started ahead of Phase 2 (D-033). SPEC.md v1.4: test hardware is now Epic M1 + Stinger 2, and acceptance 2–3 are generalised (D-032). PLAN order of work updated. |
 | 2026-12-09 | **Phase 3 complete (M1).** SPEC.md v1.5: §5.1 rewritten for the device-node design (D-034 to D-036), and the glossary's AEP entry replaced by "device node". PLAN P3.4/P3.6/exit criteria aligned. Evidence in `docs/captures/2026-12-09-bt-latency/`. |
 | 2026-12-11 | **Phase 2 complete.** SPEC.md v1.6: alert, failure, listing and cache-saving details made precise (D-037 to D-040). New diagnostic `probe monitor` runs the whole engine without UI. |
+| 2026-12-15 | **Conformance audit (docs ↔ code).** Code: `BluetoothNodeReader` now also reads LE service nodes (`BTHLEDEVICE`), which SPEC §5.1 groups by MAC but the reader never listed; new merge test (device node's battery wins), **92 tests**. Removed the unused `HidConnection.GetInputReport` (HID GET_REPORT): not an allow-listed request (SPEC §5.2, protocol doc §2–3). Probe help text no longer mentions AEP "endpoints". SPEC.md v1.7: §2 headset HID row states the discovered control channel (D-028 outcome); §5.1 lists the enumerated node kinds, device-node-first battery order and the name fallback (D-042); §7.1 "timestamp" → "last-seen time". PLAN.md v1.1: P3.1, P3.2, P3.5 aligned with the Phase 3 outcome (D-035). |

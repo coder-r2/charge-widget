@@ -1,6 +1,6 @@
 # Charge Widget — Implementation Plan
 
-> **Version:** 1.0 · 2026-12-09
+> **Version:** 1.1 · 2026-12-15
 > This document defines **how and in what order** the product in [`SPEC.md`](SPEC.md) is built.
 >
 > - It never redefines requirements. If a step here seems to conflict with SPEC.md, SPEC.md wins, and this plan is corrected.
@@ -144,11 +144,11 @@ Runs only if the P1.8 gate says direct HID is infeasible.
 
 | Step | Action |
 |---|---|
-| P3.1 | Enumerate present `BTHENUM\*` and `BTHLE\*` dev nodes through CfgMgr32 and read `DEVPKEY_Bluetooth_Battery` (CsWin32 bindings). |
-| P3.2 | Parse the MAC address from instance IDs (LE `DEV_<mac>`, Classic `_<mac>_`). Write unit tests using the real IDs recorded in SPEC §5.1. |
+| P3.1 | Enumerate present `BTHENUM\*`, `BTHLE\*` and `BTHLEDEVICE\*` dev nodes through CfgMgr32 and read `DEVPKEY_Bluetooth_Battery` (CsWin32 bindings). |
+| P3.2 | Parse the MAC address from instance IDs (device nodes `DEV_<mac>`; Classic service nodes: the MAC ends the instance segment before `_C<8 hex>`; LE service nodes: trailing token). Write unit tests using the real IDs recorded in SPEC §5.1. |
 | P3.3 | Group nodes by MAC into one physical device. Resolve the parent's friendly name and pick the battery-carrying node. |
 | P3.4 | Determine connection state. Empirically confirm a reliable source (candidates were AEP `IsConnected`, device-node flags and `DN_DEVICE_DISCONNECTED`; outcome in STATUS D-034), log the decision, and update SPEC §5.1. Include paired-but-disconnected devices. Exclude devices that have never reported a battery. |
-| P3.5 | Map Class-of-Device / LE Appearance to `DeviceKind`, with a generic fallback. |
+| P3.5 | Map `DEVPKEY_DeviceContainer_Category` to `DeviceKind`, falling back to Class of Device, then generic (STATUS D-035; LE Appearance is not used). |
 | P3.6 | Add a Device-kind `DeviceWatcher` on Bluetooth device nodes (per SPEC §5.1) that raises `DevicesChanged` on connect/disconnect/add/remove. |
 | P3.7 | Add `probe bt`: print a table (id, name, kind, connected, %). Compare it against Settings with devices on and off. Measure disconnect detection latency (target ≤ 5 s). |
 

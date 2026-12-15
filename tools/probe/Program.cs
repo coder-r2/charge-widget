@@ -12,7 +12,7 @@ const string Usage = """
 
     Bluetooth (PLAN Phase 3):
       bt                                         merged device table (what the app will see)
-      bt --raw                                   unmerged endpoints + battery-carrying device nodes
+      bt --raw                                   every present Bluetooth node, unmerged, with what it carries
       bt --watch [--seconds N] [--interval S]    log changes with timestamps (latency measurement)
 
     Whole engine, no UI (PLAN Phase 2):

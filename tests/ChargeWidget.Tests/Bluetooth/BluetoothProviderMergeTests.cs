@@ -56,6 +56,18 @@ public class BluetoothProviderMergeTests
     }
 
     [Fact]
+    public void LeDevice_WithBatteryOnlyOnServiceNode_UsesIt_ButDeviceNodeWins()
+    {
+        static BluetoothNode LeService(int? battery) =>
+            new(@"BTHLEDEVICE\{0000180F-0000-1000-8000-00805F9B34FB}_DEV_VID&0232C2_PID&6621_REV&0001_E40357DEB97B\8&1&0017",
+                "E40357DEB97B", IsDeviceNode: false, Name: null, IsConnected: null, battery, Categories: null, ClassOfDevice: null);
+
+        // Reader order: device nodes (BTHLE) before LE service nodes (BTHLEDEVICE).
+        Assert.Equal(40, Assert.Single(BluetoothProvider.Merge([Device("E40357DEB97B", "Epic M1", true), LeService(40)], Now)).Percent);
+        Assert.Equal(93, Assert.Single(BluetoothProvider.Merge([Device("E40357DEB97B", "Epic M1", true, 93), LeService(40)], Now)).Percent);
+    }
+
+    [Fact]
     public void ServiceNodesWithoutDeviceNode_AreIgnored() =>
         Assert.Empty(BluetoothProvider.Merge([Service("1320B1674267", 90)], Now));
 
