@@ -57,9 +57,10 @@ internal sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public Visibility EmptyVisibility { get => _emptyVisibility; private set => Set(ref _emptyVisibility, value); }
 
-    public static int MinThreshold => AppSettings.MinThreshold;
+    // double: the slider's Minimum/Maximum are double, and XAML does not convert a boxed int.
+    public static double MinThreshold => AppSettings.MinThreshold;
 
-    public static int MaxThreshold => AppSettings.MaxThreshold;
+    public static double MaxThreshold => AppSettings.MaxThreshold;
 
     /// <summary>5–50 % (SPEC §4.5).</summary>
     public int Threshold
