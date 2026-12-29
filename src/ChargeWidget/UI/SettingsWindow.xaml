@@ -1,0 +1,107 @@
+<Window x:Class="ChargeWidget.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ChargeWidget.UI"
+        Title="Charge Widget Settings"
+        Width="520" Height="560" MinWidth="420" MinHeight="360"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,20,0,8" />
+        </Style>
+        <Style x:Key="Glyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.72" />
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="24,4,24,24">
+            <StackPanel.LayoutTransform>
+                <!-- Windows "Text size" (SPEC §4.3). -->
+                <ScaleTransform x:Name="TextScale" />
+            </StackPanel.LayoutTransform>
+
+            <TextBlock Style="{StaticResource Section}" Text="Devices" />
+            <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="Uncheck a device to hide it from the tray. Rename it here; leave the name empty to use the device's own name." />
+
+            <TextBlock Margin="0,8" Style="{StaticResource Secondary}" TextWrapping="Wrap"
+                       Text="{x:Static ui:SettingsViewModel.EmptyText}" Visibility="{Binding EmptyVisibility}" />
+
+            <ItemsControl ItemsSource="{Binding Devices}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type ui:SettingsDeviceViewModel}">
+                        <Grid Margin="0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <CheckBox Grid.RowSpan="2" VerticalAlignment="Top" Margin="0,6,4,0" MinWidth="0"
+                                      IsChecked="{Binding IsVisible}"
+                                      AutomationProperties.Name="{Binding DefaultName, StringFormat='Show {0}'}"
+                                      ToolTip="Show in the tray" />
+                            <TextBlock Grid.Column="1" Grid.RowSpan="2" Style="{StaticResource Glyph}" Text="{Binding Glyph}"
+                                       VerticalAlignment="Top" Margin="4,10,12,0" />
+                            <TextBox Grid.Column="2" VerticalAlignment="Center"
+                                     Text="{Binding DisplayName, UpdateSourceTrigger=LostFocus}"
+                                     KeyDown="OnNameKeyDown"
+                                     AutomationProperties.Name="{Binding DefaultName, StringFormat='Display name for {0}'}"
+                                     ToolTip="{Binding DefaultName, StringFormat='Device name: {0}'}" />
+                            <Button Grid.Column="3" Margin="8,0,0,0" Padding="8,4" VerticalAlignment="Center"
+                                    Command="{Binding ResetName}" IsEnabled="{Binding CanReset}"
+                                    AutomationProperties.Name="{Binding DefaultName, StringFormat='Reset name of {0}'}"
+                                    ToolTip="Use the device's own name">
+                                <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="&#xE7A7;" />
+                            </Button>
+                            <Button Grid.Column="4" Margin="8,0,0,0" Padding="12,4" VerticalAlignment="Center" Content="Forget"
+                                    Command="{Binding Forget}" IsEnabled="{Binding CanForget}"
+                                    AutomationProperties.Name="{Binding DefaultName, StringFormat='Forget {0}'}"
+                                    ToolTip="Remove this disconnected device until it connects again" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Margin="2,4,0,0"
+                                       Style="{StaticResource Secondary}" Text="{Binding StatusText}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Style="{StaticResource Section}" Text="Low battery" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Slider x:Name="ThresholdSlider" VerticalAlignment="Center"
+                        Minimum="{x:Static ui:SettingsViewModel.MinThreshold}" Maximum="{x:Static ui:SettingsViewModel.MaxThreshold}"
+                        Value="{Binding Threshold}" IsSnapToTickEnabled="True" TickFrequency="1"
+                        SmallChange="1" LargeChange="5"
+                        AutomationProperties.Name="Low-battery threshold" />
+                <TextBlock Grid.Column="1" Margin="12,0,0,0" MinWidth="40" TextAlignment="Right" VerticalAlignment="Center"
+                           Text="{Binding ThresholdText}" />
+            </Grid>
+            <TextBlock Style="{StaticResource Secondary}" Margin="0,2,0,8" TextWrapping="Wrap"
+                       Text="Bars turn red at or below this level, amber up to 20 points above it." />
+            <CheckBox Content="Notify me when a device's battery is low" IsChecked="{Binding NotificationsEnabled}" />
+
+            <TextBlock Style="{StaticResource Section}" Text="Startup" />
+            <CheckBox Content="Start with Windows" IsChecked="{Binding StartWithWindows}" />
+        </StackPanel>
+    </ScrollViewer>
+</Window>

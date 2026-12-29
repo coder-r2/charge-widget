@@ -1,6 +1,6 @@
 # Charge Widget — Specification
 
-> **Version:** 1.9 · 2026-12-15
+> **Version:** 1.10 · 2026-12-29
 > **Source:** `spec.original.md` plus the clarification Q&A.
 > This document is the **single source of truth** for *what* the product is and how it must behave. Code must conform to it. Any decision that changes the product is applied here in the same change, and logged in `STATUS.md`.
 >
@@ -125,13 +125,13 @@ The standard Windows popup menu, with these items:
 A small single window, opened from the context menu, containing:
 - **Devices list.** Every device that has ever reported a battery, with:
   - a **visibility** checkbox (unchecked = hidden from the flyout, the tooltip, and notifications), and
-  - an editable **display name** with a "reset to default" option.
+  - an editable **display name** with a "reset to default" option. A new name applies when the user presses Enter or leaves the box; Esc restores the stored name. An empty name, or the device's own name, means "no custom name".
   - It also has an option to **forget** a disconnected device, which removes it from the cache. Its name and visibility choices are kept, and it returns by itself if it connects again.
 - **Low-battery threshold:** slider or number box, 5–50%, default **20%**.
 - **Low-battery notifications:** on/off toggle, default **on**.
 - **Start with Windows:** toggle, mirrored with the context menu.
 
-Changes apply immediately. There is no Save button.
+Changes apply immediately. There is no Save button. The window uses the Windows 11 look (WPF's built-in Fluent theme) and follows light/dark and High Contrast like the flyout.
 
 ### 4.6 Low-battery notifications
 - Fire **once per device** when a **connected**, non-hidden device's battery drops to `≤ threshold`.
@@ -297,6 +297,7 @@ Location: **`%APPDATA%\ChargeWidget\`**. The exe stays portable, and settings su
 - The toggle writes or removes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ChargeWidget` = `"<full exe path>" --background`.
 - On launch, if the entry exists but points to a different path (the exe was moved), update it to the current path.
 - The setting is **off by default**. The user enables it.
+- If the user disabled the entry in Task Manager's *Startup apps* (`…\Explorer\StartupApproved\Run`), the toggle shows it as off. Turning it on again clears that block, so the checkmark never lies.
 
 ### 7.3 Single instance
 A named mutex. A second launch signals the running instance to open its flyout, then exits.

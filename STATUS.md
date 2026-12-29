@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-15 (Phase 5 closed, M2 reached)
+> **Last updated:** 2026-12-29 (Phase 6 built, owner checks pending)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,10 +10,10 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phases 0–5 ✅ complete** (M2 reached). Deferred: two Phase 1 checks (D-031), full 1 h soak to P7.7 (D-054). **Phase 6** (Settings window, alerts, Start with Windows) is next. |
+| **Current phase** | **Phases 0–5 ✅ complete** (M2 reached). Deferred: two Phase 1 checks (D-031), full 1 h soak to P7.7 (D-054). **Phase 6 🔄** (Settings window, alerts, Start with Windows): built, 187 tests pass, owner checks pending. |
 | **Next milestone** | M3 — Feature complete (after Phase 6) |
 | **Next actions** | Phase 6: P6.1 Settings window → P6.3 StartupManager → P6.4 menu wiring → owner checks (acceptance 9, 11). P6.2 alert check when a device drops below the threshold. Ongoing: P1.6 NGENUITY points, Q6 charging cable. |
-| **Spec conformance** | ✅ Conforms to SPEC v1.9 and `docs/stinger2-protocol.md` v1.1. Core engine, both providers and the tray/flyout UI per §4.1–§4.4, §4.6, §5, §6.2, §7. NF2 at risk (Q5). **165 unit tests pass.** |
+| **Spec conformance** | ✅ Conforms to SPEC v1.10 and `docs/stinger2-protocol.md` v1.1. Core engine, both providers and the tray/flyout UI per §4.1–§4.4, §4.6, §5, §6.2, §7. NF2 at risk (Q5). **187 unit tests pass.** |
 | **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
@@ -106,10 +106,10 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 6 — Settings, alerts & startup
 | Step | State | Notes / evidence |
 |---|---|---|
-| P6.1 Settings window | ⬜ | |
+| P6.1 Settings window | 🔄 | `UI/SettingsWindow.xaml(.cs)`, `SettingsViewModel.cs`: devices (visibility, rename + reset, forget), threshold slider 5–50, notifications, Start with Windows; all live (D-056, D-058). `SettingsViewModelTests` (10). Owner check pending. |
 | P6.2 Notification sink | 🔄 | Done in Phase 5 (D-051): `TrayIcon.Show` balloon with the SPEC §4.6 text. A real low-battery alert is checked in Phase 6. |
-| P6.3 StartupManager | ⬜ | |
-| P6.4 Context menu wiring | ⬜ | |
+| P6.3 StartupManager | 🔄 | `Platform/StartupManager.cs`: HKCU Run `"<exe>" --background`, fix-up at launch, Task Manager block handled (D-057). `StartupManagerTests` (12, throwaway HKCU key). Owner check pending (toggle, move exe, sign-in). |
+| P6.4 Context menu wiring | 🔄 | Settings… opens or re-activates the one Settings window; Start with Windows ✓ toggles and the Settings checkbox follows. Owner check pending. |
 
 ### Phase 7 — Hardening & release
 | Step | State | Notes / evidence |
@@ -213,6 +213,9 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-053 | 2026-12-15 | **Owner reconfirmed the form factor:** no app window or taskbar button; a **static** notification-area icon, a tooltip on hover, and the popup list on click. Live % numbers drawn in the icon(s) were offered and declined. | Owner's answer when asked whether "a taskbar indicator" meant something other than the current plan. Reaffirms D-001 and D-005. | User | §4 intro (v1.9) |
 | D-054 | 2026-12-15 | **P4.6 accepted on a 46-min soak** (owner stopped it at 16:30 to close the laptop); Phase 4 closed. The full **1 h** coexistence run (acceptance 7) is **deferred to P7.7**, with the real app. | 46 min covered every state transition plus steady audio with NGENUITY open, with zero errors. Another hour adds little before the app ships, and P7.7 repeats it anyway. | User/Dev | — |
 | D-055 | 2026-12-15 | **The manual Narrator pass is waived.** NF9's screen-reader names stay implemented and unit-tested (`UiTextTests.AutomationNames`); keyboard navigation was checked by the owner. | The owner doesn't use a screen reader and doesn't need the manual check. | User | — (NF9 unchanged) |
+| D-056 | 2026-12-29 | The Settings window uses **WPF's built-in Fluent theme** (`Window.ThemeMode = System`, .NET 10; its `WPF0001` evaluation warning is suppressed at that one line). | Native Windows 11 controls with live light/dark, High Contrast and Mica, no third-party package and no hand-styled controls. The API is marked for evaluation; if it changes, the window falls back to classic WPF controls, which still work. | Dev | §4.5 (v1.10) |
+| D-057 | 2026-12-29 | An entry disabled in Task Manager's **Startup apps** (`StartupApproved\Run`, odd first byte) counts as **off**; enabling **deletes that block**. | Otherwise the menu's ✓ would show "on" while Windows never starts the app. | Dev | §7.2 (v1.10) |
+| D-058 | 2026-12-29 | Renames **commit on Enter or focus loss**, Esc reverts; an empty name or the device's own name clears the custom name. | Committing per keystroke would save the file and redraw the tray on every letter, and a half-typed empty name would flash the default name into the box. | Dev | §4.5 (v1.10) |
 
 ## 7. Open Questions
 
@@ -241,3 +244,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-15 | **Phase 4 started.** HyperX provider, hot-plug notifier, probe `hyperx --watch`, and `probe monitor` now runs both providers. SPEC.md v1.8: §5.2 display name (D-043). `docs/stinger2-protocol.md` v1.1: lost-reply retry and refined state table (D-044). D-045 logged. |
 | 2026-12-15 | **Phase 4 closed** (D-054). **Phase 5 built**: tray icon, flyout, theme, accessibility, menu; P6.2 pulled in (D-051). SPEC.md v1.9 (D-046 to D-050, D-052, D-053), PLAN.md v1.2. Q3 resolved (D-047). |
 | 2026-12-15 | **Phase 5 closed, M2 reached** (2 deferred checks: ⚡ needs a cable (Q6), Classic device on hardware (D-032)). Owner checks passed after 2 fixes (caption button, focus box). Acceptance 2, 5, 6, 10 ✅. Narrator pass waived (D-055). |
+| 2026-12-29 | **Phase 6 built**: Settings window, StartupManager, menu wiring. SPEC.md v1.10 (D-056 to D-058). |

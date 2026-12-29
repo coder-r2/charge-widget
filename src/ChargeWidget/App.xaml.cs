@@ -26,6 +26,8 @@ public partial class App : Application
     private DeviceMonitor? _monitor;
     private FlyoutController? _flyout;
     private ResumeNotifier? _resume;
+    private StartupManager? _startup;
+    private SettingsWindow? _settingsWindow;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -63,12 +65,18 @@ public partial class App : Application
         _monitor = new DeviceMonitor(
             [new BluetoothProvider(), new HyperXStinger2Provider()], _settings, new CacheStore(paths.CacheFile), notifications: _tray);
         _flyout = new FlyoutController(_monitor, _settings, _tray, _theme);
+        _startup = new StartupManager(Environment.ProcessPath ?? throw new InvalidOperationException("No process path."));
+        _startup.FixUpPath(); // the exe may have moved since the entry was written (SPEC §7.2)
 
         _tray.Clicked += _flyout.Toggle;
         _tray.MenuRequested += ShowMenu;
         _monitor.Registry.Changed += (_, _) => Dispatcher.BeginInvoke(OnDevicesChanged);
         _settings.Changed += (_, _) => Dispatcher.BeginInvoke(OnDevicesChanged);
-        _theme.Changed += () => Dispatcher.BeginInvoke(_flyout.OnThemeChanged);
+        _theme.Changed += () => Dispatcher.BeginInvoke(() =>
+        {
+            _flyout.OnThemeChanged();
+            _settingsWindow?.ApplyTextScale();
+        });
         _instance.OnShowRequested(() => Dispatcher.BeginInvoke(_flyout.Open));
         _resume = new ResumeNotifier(_monitor.RefreshNow);
 
@@ -87,11 +95,16 @@ public partial class App : Application
     private void ShowMenu(System.Drawing.Point at)
     {
         _flyout?.Close();
-        // Settings… and Start with Windows arrive in Phase 6 (PLAN P5.9): greyed until then.
-        switch (TrayMenu.Show(_tray!.Handle, at, settingsAvailable: false, startup: null))
+        switch (TrayMenu.Show(_tray!.Handle, at, settingsAvailable: true, startup: _startup!.IsEnabled))
         {
             case TrayMenu.Choice.Refresh:
                 _monitor?.RefreshNow();
+                break;
+            case TrayMenu.Choice.Settings:
+                OpenSettings();
+                break;
+            case TrayMenu.Choice.StartWithWindows:
+                _startup.SetEnabled(!_startup.IsEnabled); // the Settings window follows via its Changed event
                 break;
             case TrayMenu.Choice.Exit:
                 Shutdown();
@@ -99,9 +112,26 @@ public partial class App : Application
         }
     }
 
+    /// <summary>One Settings window at a time (SPEC §4.5).</summary>
+    private void OpenSettings()
+    {
+        if (_settingsWindow is not null)
+        {
+            if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
+            _settingsWindow.Activate();
+            return;
+        }
+        var model = new SettingsViewModel(_monitor!.Registry, _settings!, _monitor.Forget, _startup!, a => Dispatcher.BeginInvoke(a));
+        _settingsWindow = new SettingsWindow(model, _theme!);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         _flyout?.Close();
+        _settingsWindow?.Close();
         _resume?.Dispose();
         _monitor?.Dispose(); // saves the cache (SPEC §7.1)
         _tray?.Dispose();
