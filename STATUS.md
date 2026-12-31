@@ -1,6 +1,6 @@
 # Charge Widget — Status
 
-> **Last updated:** 2026-12-31 (Phase 6 closed, M3 reached)
+> **Last updated:** 2026-12-31 (v1.0.0 released; Phase 7 checks skipped by the owner, D-060)
 > Tracks progress against [`PLAN.md`](PLAN.md) and conformance to [`SPEC.md`](SPEC.md). Holds the **complete decision log**.
 > Update this file whenever a step changes state, a decision is made, or a blocker appears.
 
@@ -10,11 +10,11 @@
 
 | | |
 |---|---|
-| **Current phase** | **Phases 0–6 ✅ complete** (M3 reached). Deferred: two Phase 1 checks (D-031), full 1 h soak to P7.7 (D-054), real low-battery alert (D-059). **Phase 7 ⬜** (hardening & release) next. |
-| **Next milestone** | M4 — v1.0 release (after Phase 7) |
-| **Next actions** | Phase 7 (P7.1 onward). Whenever it happens: real low-battery alert when a device drops below the threshold (D-059), P1.6 NGENUITY points, Q6 charging cable. |
+| **Current phase** | **v1.0.0 released** (M4, D-060). Phase 7's measurement and test steps were skipped by the owner; only P7.6 README was done. Unverified: acceptance 1, 3, 4 (⚡), 7, 8, 12 and NF1–NF8. |
+| **Next milestone** | None planned. |
+| **Next actions** | None. If work resumes: the skipped Phase 7 steps, the real low-battery alert (D-059), Q5, Q6. |
 | **Spec conformance** | ✅ Conforms to SPEC v1.10 and `docs/stinger2-protocol.md` v1.1. Core engine, both providers and the tray/flyout UI per §4.1–§4.4, §4.6, §5, §6.2, §7. NF2 at risk (Q5). **187 unit tests pass.** |
-| **Open blockers** | None blocking. Q5 needs an owner decision by P7.3. Q6 needs a charging cable before M4. |
+| **Open blockers** | None. Q5 and Q6 left open (D-060). |
 | **Baselines (P0.6)** | Empty headless WPF app, compressed single-file: **exe 64.9 MB**, **private WS 61.9 MB** (private bytes 64.6 MB, WS 138.6 MB), 0 ms CPU over 30 s idle, ~1.5 s launch-to-idle (first run). Uncompressed comparison: exe 150.1 MB, private WS 7.8 MB, ~1.1 s. |
 
 ## 2. Milestones
@@ -25,7 +25,7 @@
 | M1 — Bluetooth readable | ✅ Reached | 2026-12-09 | `probe bt`: Epic M1 · Mouse · 93% (matches Settings). Connect and disconnect detected in < 1 s. 37 unit tests pass. |
 | M2 — Usable tray app | ✅ Reached (2 deferred checks) | 2026-12-15 | Real app: flyout, tooltip, menu, dismissal, live theme switch (10), headset/mouse rows grey and recover (5, 6), Epic M1 % as in Settings (2), headset 88% = NGENUITY 88% (4, %). Deferred: ⚡ while charging (Q6, needs a cable), Classic multi-node device on hardware (3, D-032). |
 | M3 — Feature complete | ✅ Reached (1 deferred check) | 2026-12-31 | Real app: Settings window (rename, hide, threshold, notifications) live and persistent (9); Start with Windows autostarted the moved exe after sign-in (11). Deferred: a real low-battery alert (8, D-059; unit tests ✅). |
-| M4 — v1.0 release | ⬜ Not started | | |
+| M4 — v1.0 release | ✅ Released without the full acceptance run (D-060) | 2026-12-31 | `build.ps1 publish` → `artifacts/ChargeWidget.exe`, tagged `v1.0.0` and attached to the GitHub release. |
 
 ## 3. Step Tracker
 
@@ -114,13 +114,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done · ⛔ Blocked · ⏭ Sk
 ### Phase 7 — Hardening & release
 | Step | State | Notes / evidence |
 |---|---|---|
-| P7.1 Performance pass | ⬜ | |
-| P7.2 Robustness matrix | ⬜ | |
-| P7.3 Publish tuning | ⬜ | |
-| P7.4 Clean-machine test | ⬜ | Needs a VM or second PC (Home edition has no Sandbox) |
-| P7.5 Network audit | ⬜ | |
-| P7.6 README | ⬜ | |
-| P7.7 Full acceptance run | ⬜ | |
+| P7.1 Performance pass | ⏭ | Skipped by the owner (D-060). |
+| P7.2 Robustness matrix | ⏭ | Skipped by the owner (D-060). |
+| P7.3 Publish tuning | ⏭ | Skipped by the owner (D-060). Shipped with the existing publish settings (compressed single file). |
+| P7.4 Clean-machine test | ⏭ | Skipped by the owner (D-060). |
+| P7.5 Network audit | ⏭ | Skipped by the owner (D-060). |
+| P7.6 README | ✅ | `README.md`: what it does, supported devices, download/run, hidden-icon tip, limitations, `--verbose` troubleshooting, build steps, and a note that it's a personal project. |
+| P7.7 Full acceptance run | ⏭ | Skipped by the owner (D-060). Tag `v1.0.0` created. |
 
 ## 4. Environment & Prerequisites
 
@@ -217,6 +217,7 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | D-057 | 2026-12-29 | An entry disabled in Task Manager's **Startup apps** (`StartupApproved\Run`, odd first byte) counts as **off**; enabling **deletes that block**. | Otherwise the menu's ✓ would show "on" while Windows never starts the app. | Dev | §7.2 (v1.10) |
 | D-058 | 2026-12-29 | Renames **commit on Enter or focus loss**, Esc reverts; an empty name or the device's own name clears the custom name. | Committing per keystroke would save the file and redraw the tray on every letter, and a half-typed empty name would flash the default name into the box. | Dev | §4.5 (v1.10) |
 | D-059 | 2026-12-31 | **Phase 6 closed and M3 reached with the real low-battery alert (acceptance 8) deferred.** It is checked when a device next drops below the threshold, at the latest in P7.7. | Both devices are above 90% and the threshold tops out at 50%, so the alert can't be triggered on demand. The alert logic is covered by `AlertServiceTests` and `DeviceMonitorTests`, and the balloon itself works (D-051). | Dev | — |
+| D-060 | 2026-12-31 | **Phase 7's checks are skipped and v1.0.0 is released as is.** Only the README (P7.6) is done. The release uses the existing publish settings (compressed single file), so Q5 (NF2 vs NF5) stays open and NF2 is likely missed. The code is pushed to a public GitHub repo (commit emails rewritten to the GitHub noreply address), the exe is attached to release `v1.0.0`, and the exe is installed on the owner's PC. | Owner's instruction: wants a working copy and the code on GitHub, not further testing. The README states it is a personal project that may not work elsewhere. | User | — |
 
 ## 7. Open Questions
 
@@ -248,3 +249,4 @@ Every decision made on the project, newest last. **By:** *User* = decided by the
 | 2026-12-15 | **Phase 5 closed, M2 reached** (2 deferred checks: ⚡ needs a cable (Q6), Classic device on hardware (D-032)). Owner checks passed after 2 fixes (caption button, focus box). Acceptance 2, 5, 6, 10 ✅. Narrator pass waived (D-055). |
 | 2026-12-29 | **Phase 6 built**: Settings window, StartupManager, menu wiring. SPEC.md v1.10 (D-056 to D-058). |
 | 2026-12-31 | **Phase 6 closed, M3 reached** (1 deferred check: real low-battery alert, D-059). Settings window fixed after the owner's check (slider limits). Acceptance 9, 11 ✅. |
+| 2026-12-31 | **v1.0.0 released** (D-060): README added, Phase 7 checks skipped, pushed to GitHub with the exe as a release asset. |
