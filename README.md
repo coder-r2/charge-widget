@@ -83,3 +83,4 @@ If you're curious how it was put together, the design docs are in the repo:
 - [`docs/stinger2-protocol.md`](docs/stinger2-protocol.md): the headset's USB protocol, as far as I could work it out.
 
 Built with C#, .NET 10 and WPF.
+Driven with Claude Code
