@@ -6,7 +6,7 @@
     <AssemblyName>ChargeWidget</AssemblyName>
     <RootNamespace>ChargeWidget</RootNamespace>
     <Product>Charge Widget</Product>
-    <Version>0.0.1</Version>
+    <Version>1.0.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
